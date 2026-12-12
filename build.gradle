@@ -13,6 +13,7 @@ repositories {
     maven { url = 'https://repo.hibiscusmc.com/releases/' }
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
     maven { url = 'https://nexus.mysterria.net/repository/plugin-public/' }
+    maven { url = 'https://nexus.mysterria.net/repository/plugin-snapshots/' }
     maven { url = 'https://repo.pinodev.it/releases' }
     maven {
         url = 'https://nexus.scarsz.me/content/groups/public/'
