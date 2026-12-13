@@ -24,7 +24,7 @@ repositories {
 dependencies {
     implementation 'dev.triumphteam:triumph-gui-paper:3.1.13'
     compileOnly 'io.papermc.paper:paper-api:26.4.build.+'
-    compileOnly 'dev.ua.ikeepcalm:circle-of-imagination-api:1.4.0-SNAPSHOT'
+    compileOnly 'dev.ua.ikeepcalm:circle-of-imagination-api:1.6.1-SNAPSHOT'
     compileOnly 'de.skyslycer.hmcwraps:api:1.7.0'
     compileOnly 'it.pino.zelchat:zelchat-api:2.0.0-pre-27'
     compileOnly 'com.discordsrv:discordsrv:1.30.5'

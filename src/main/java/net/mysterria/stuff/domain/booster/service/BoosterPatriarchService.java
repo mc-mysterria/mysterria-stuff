@@ -2,7 +2,7 @@ package net.mysterria.stuff.domain.booster.service;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
-import dev.ua.ikeepcalm.coi.api.CircleOfImaginationAPI;
+import dev.ua.ikeepcalm.coi.api.CircleOfImaginationApi;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.mysterria.stuff.config.models.BoosterSettings;
@@ -21,6 +21,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -29,17 +30,18 @@ import java.util.stream.Collectors;
 public class BoosterPatriarchService {
 
     private static final String PATRIARCH = "patriarch";
+    private static final String GRANT_SOURCE = "mysterria-stuff:discord-boost";
     private static final String BYPASS_PERMISSION = "mysterriastuff.patriarch.bypass";
 
     private final Plugin plugin;
-    private final CircleOfImaginationAPI coi;
+    private final CircleOfImaginationApi coi;
     private final BoosterSettings settings;
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final Gson gson = new Gson();
     private volatile Set<String> boosters;
     private final BukkitTask refreshTask;
 
-    public BoosterPatriarchService(Plugin plugin, CircleOfImaginationAPI coi, BoosterSettings settings) {
+    public BoosterPatriarchService(Plugin plugin, CircleOfImaginationApi coi, BoosterSettings settings) {
         this.plugin = plugin;
         this.coi = coi;
         this.settings = settings;
@@ -92,14 +94,14 @@ public class BoosterPatriarchService {
     }
 
     public void sendDiagnostics(Player player, CommandSender reporter) {
-        Map<String, Integer> pathways = coi.getPathways(player.getName());
+        Map<String, Integer> pathways = pathways(player);
         String denyReason = denyReason(player);
 
         Feedback.info(reporter, "Booster Patriarch: " + player.getName());
         Feedback.flag(reporter, "In booster list", getBoosters().contains(player.getName().toLowerCase(Locale.ROOT)));
-        Feedback.flag(reporter, "Beyonder", coi.isBeyonder(player));
+        Feedback.flag(reporter, "Beyonder", coi.beyonders().isBeyonder(player.getUniqueId()));
         Feedback.flag(reporter, "Has Patriarch", hasPatriarch(player));
-        Feedback.field(reporter, "Pathways", pathways == null ? null : pathways.toString());
+        Feedback.field(reporter, "Pathways", pathways.toString());
         Feedback.field(reporter, "Would grant", denyReason == null ? "yes" : "no, " + denyReason);
         Feedback.flag(reporter, "Would remove (too many boons)", holdsTooManyBoons(player));
     }
@@ -127,7 +129,7 @@ public class BoosterPatriarchService {
     }
 
     private boolean grant(Player player) {
-        boolean granted = coi.addPathwayOffline(player.getUniqueId(), PATRIARCH, 9);
+        boolean granted = coi.progression().addPathway(player.getUniqueId(), PATRIARCH, 9, GRANT_SOURCE);
         if (granted) {
             player.sendMessage(Component.text("Thank you for boosting! You have been granted the Patriarch boon.", NamedTextColor.GOLD));
         } else {
@@ -137,7 +139,7 @@ public class BoosterPatriarchService {
     }
 
     private boolean revoke(Player player, String reason) {
-        boolean removed = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "coi outer remove " + player.getName() + " " + PATRIARCH);
+        boolean removed = coi.progression().removePathway(player.getUniqueId(), PATRIARCH, GRANT_SOURCE);
         if (removed) {
             player.sendMessage(Component.text("Your Patriarch boon was removed: " + reason + ".", NamedTextColor.RED));
         } else {
@@ -147,16 +149,16 @@ public class BoosterPatriarchService {
     }
 
     private boolean hasPatriarch(Player player) {
-        Map<String, Integer> pathways = coi.getPathways(player.getName());
-        return pathways != null && pathways.containsKey(PATRIARCH);
+        Map<String, Integer> pathways = pathways(player);
+        return pathways.containsKey(PATRIARCH);
     }
 
     private String denyReason(Player player) {
-        if (!coi.isBeyonder(player)) {
+        if (!coi.beyonders().isBeyonder(player.getUniqueId())) {
             return "not a Beyonder";
         }
-        Map<String, Integer> pathways = coi.getPathways(player.getName());
-        if (pathways == null || pathways.isEmpty()) {
+        Map<String, Integer> pathways = pathways(player);
+        if (pathways.isEmpty()) {
             return "no pathways";
         }
         if (pathways.containsKey(PATRIARCH)) {
@@ -169,10 +171,17 @@ public class BoosterPatriarchService {
     }
 
     private boolean holdsTooManyBoons(Player player) {
-        if (player.hasPermission(BYPASS_PERMISSION) || !coi.isBeyonder(player)) {
+        if (player.hasPermission(BYPASS_PERMISSION) || !coi.beyonders().isBeyonder(player.getUniqueId())) {
             return false;
         }
-        Map<String, Integer> pathways = coi.getPathways(player.getName());
-        return pathways != null && pathways.containsKey(PATRIARCH) && pathways.size() > 2;
+        Map<String, Integer> pathways = pathways(player);
+        return pathways.containsKey(PATRIARCH) && pathways.size() > 2;
+    }
+
+    private Map<String, Integer> pathways(Player player) {
+        Map<String, Integer> pathways = new HashMap<>();
+        coi.beyonders().find(player.getUniqueId()).ifPresent(view ->
+                view.getOwnedPathways().forEach(pathway -> pathways.put(pathway.getKey(), pathway.getSequence())));
+        return pathways;
     }
 }

@@ -1,7 +1,7 @@
 package net.mysterria.stuff;
 
 import de.skyslycer.hmcwraps.HMCWraps;
-import dev.ua.ikeepcalm.coi.api.CircleOfImaginationAPI;
+import dev.ua.ikeepcalm.coi.api.CircleOfImaginationApi;
 import lombok.Getter;
 import net.mysterria.stuff.command.admin.BoosterSubcommand;
 import net.mysterria.stuff.command.admin.JoinMessageSubcommand;
@@ -24,8 +24,6 @@ import net.mysterria.stuff.domain.joinmessage.service.JoinMessageStore;
 import net.mysterria.stuff.domain.lastsprint.listener.LastSprintJoinListener;
 import net.mysterria.stuff.domain.lastsprint.listener.LastSprintKitMenuListener;
 import net.mysterria.stuff.domain.lastsprint.service.LastSprintService;
-import net.mysterria.stuff.domain.ritual.listener.TargetPracticeListener;
-import net.mysterria.stuff.domain.ritual.service.TargetPracticeService;
 import net.mysterria.stuff.domain.wrap.listener.UniversalTokenListener;
 import net.mysterria.stuff.domain.wrap.menu.WrapExchangeMenu;
 import net.mysterria.stuff.domain.wrap.service.WrapCategoryService;
@@ -61,12 +59,12 @@ public class MysterriaStuff extends JavaPlugin {
         register(camelAi, new SkeletonHorseListener());
         camelAi.restoreAlreadyLoadedCamels();
 
-        CircleOfImaginationAPI coi = loadCoi();
+        CircleOfImaginationApi coi = loadCoi();
         if (features.isBoosterPatriarch()) {
             enableBoosterPatriarch(coi);
         }
         if (features.isRitualFallbacks()) {
-            enableRitualFallbacks(coi);
+            enableRitualFallbacks();
         }
         if (features.isUniversalToken()) {
             enableUniversalToken();
@@ -117,7 +115,7 @@ public class MysterriaStuff extends JavaPlugin {
         }
     }
 
-    private void enableBoosterPatriarch(CircleOfImaginationAPI coi) {
+    private void enableBoosterPatriarch(CircleOfImaginationApi coi) {
         if (coi == null) {
             PrettyLogger.warn("Booster Patriarch needs CircleOfImagination, skipping");
             return;
@@ -128,13 +126,8 @@ public class MysterriaStuff extends JavaPlugin {
         activeFeatures.add("booster patriarch");
     }
 
-    private void enableRitualFallbacks(CircleOfImaginationAPI coi) {
-        if (coi == null) {
-            PrettyLogger.warn("Ritual fallbacks need CircleOfImagination, skipping");
-            return;
-        }
-        register(new TargetPracticeListener(new TargetPracticeService(coi)));
-        activeFeatures.add("ritual fallbacks");
+    private void enableRitualFallbacks() {
+        PrettyLogger.warn("Ritual fallbacks are disabled: CircleOfImagination 1.6 has no API to report ritual progress");
     }
 
     private void enableUniversalToken() {
@@ -168,11 +161,11 @@ public class MysterriaStuff extends JavaPlugin {
         activeFeatures.add("last sprint");
     }
 
-    private CircleOfImaginationAPI loadCoi() {
+    private CircleOfImaginationApi loadCoi() {
         if (!getServer().getPluginManager().isPluginEnabled("CircleOfImagination")) {
             return null;
         }
-        return getServer().getServicesManager().load(CircleOfImaginationAPI.class);
+        return getServer().getServicesManager().load(CircleOfImaginationApi.class);
     }
 
     private void register(Listener... listeners) {
