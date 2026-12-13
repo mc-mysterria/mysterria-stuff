@@ -23,7 +23,7 @@ repositories {
 
 dependencies {
     implementation 'dev.triumphteam:triumph-gui-paper:3.1.13'
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.+'
+    compileOnly 'io.papermc.paper:paper-api:26.4.build.+'
     compileOnly 'dev.ua.ikeepcalm:circle-of-imagination-api:1.4.0-SNAPSHOT'
     compileOnly 'de.skyslycer.hmcwraps:api:1.7.0'
     compileOnly 'it.pino.zelchat:zelchat-api:2.0.0-pre-27'
@@ -44,7 +44,7 @@ tasks.withType(JavaCompile).configureEach {
 tasks.build.dependsOn(shadowJar)
 
 tasks.runServer {
-    minecraftVersion('26.3')
+    minecraftVersion('26.4')
 }
 
 processResources {
