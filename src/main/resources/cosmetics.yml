@@ -5,10 +5,14 @@
 #   slot    aura, arrival, nameplate, hat, companion, courier, ship, look/<ability>. One item is worn per slot.
 #           Without a slot, owning it is enough (emotes).
 #   icon    the material shown in /cosmetics
-#   layers  auras and arrivals: the models to draw, each one item model from the resource pack
+#   layers  auras, arrivals, companions and couriers: the models to draw, each one item model from the resource pack
 #   ticks   arrivals: how long it plays
+#   model   hats: the item model, made by mysterria-resources tools/cosmetics/custom.py. height is how many pixels it
+#           stands over the head, so the name moves out of its way
+#   place   companions: [left, up, forward] of the player. flies: true keeps it in the air instead of on the ground
 #   plate   nameplates: a font made by mysterria-resources tools/cosmetics/build.py, and the colour of the name
-# Couriers, ships, looks and emotes are drawn by their own plugins, so here they only have a name and a slot.
+# How a custom hat, companion or courier is made: mysterria-resources docs/CUSTOM_COSMETICS.md
+# Ships, looks, emotes and the two couriers sold by the month are drawn by their own plugins, so here they only have a name.
 #
 # Layer keys, in blocks, degrees and ticks (20 a second):
 #   model   the item model. frames: [a, b] shows several in turn instead, frame-ticks each
@@ -17,7 +21,9 @@
 #   rotate  [x, y, z], fixed
 #   turns   true: stays behind or in front of the body when the player turns
 #   spin    degrees a second about the vertical
-#   swing   [from, to, ticks] back and forth about the layer's own vertical, for wings
+#   swing   [from, to, ticks] back and forth about the layer's own axis (y, or x or z), for wings, legs and tails
+#   while-moving  true: swings and bobs only while its companion is on the move
+#   on-head true: left out while the player shows a hat
 #   bob     [height, ticks] up and down
 #   grow    ticks to grow in, starting at from (scale, 1 = full size) and rise ([left, up, forward] away)
 
@@ -25,6 +31,7 @@ limits:
   # blocks, and how many auras and arrivals one player sees at once (the nearest)
   range: 32
   per-viewer: 12
+  companions-per-viewer: 8
 
 nameplate:
   # what the name placeholders show without a nameplate
@@ -81,7 +88,7 @@ items:
     layers:
       - { model: "mysterria:cosmetic/sigil_fortune", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
       - { model: "mysterria:cosmetic/sigil_fortune", at: [0, 0.04, 0], scale: 2.8, rotate: [-90, 0, 0], spin: 6 }
-      - { model: "mysterria:cosmetic/ice_crown", at: [0, 1.82, 0], scale: [0.8, 0.45, 0.8], spin: 45, bob: [0.03, 40] }
+      - { model: "mysterria:cosmetic/ice_crown", at: [0, 1.82, 0], scale: [0.8, 0.45, 0.8], spin: 45, bob: [0.03, 40], on-head: true }
       - { model: "mysterria:cosmetic/snow_drift", spin: 30 }
 
   out-of-the-fog-arrival:
@@ -147,6 +154,32 @@ items:
     icon: PALE_OAK_HANGING_SIGN
     name: { en: "Long Night Nameplate", uk: "Табличка: Довга Ніч" }
     plate: { font: "mysterria:nameplate/long_night", ink: "#FFFFFF" }
+
+  # Examples to copy for a custom order. They are not in the store.
+  example-top-hat:
+    slot: hat
+    icon: BLACK_DYE
+    name: { en: "Example Top Hat", uk: "Приклад: Циліндр" }
+    model: "mysterria:cosmetic/example_top_hat"
+    height: 8
+  example-cat:
+    slot: companion
+    icon: COD
+    name: { en: "Example Cat", uk: "Приклад: Кіт" }
+    place: [1.1, 0, -0.6]
+    layers:
+      - { model: "mysterria:cosmetic/example_cat_body", at: [0, 0.3, 0], bob: [0.012, 40] }
+      - { model: "mysterria:cosmetic/example_cat_tail", at: [0, 0.42, -0.28], swing: [-22, 22, 16] }
+      - { model: "mysterria:cosmetic/example_cat_legs_front", at: [0, 0.31, 0.19], axis: x, swing: [-35, 35, 4], while-moving: true }
+      - { model: "mysterria:cosmetic/example_cat_legs_back", at: [0, 0.31, -0.19], axis: x, swing: [35, -35, 4], while-moving: true }
+  example-paper-bird:
+    slot: courier
+    icon: PAPER
+    name: { en: "Example Paper Bird", uk: "Приклад: Паперовий Птах" }
+    layers:
+      - { model: "mysterria:cosmetic/example_paper_bird_body", at: [0, 1.4, 0], scale: 1.4, bob: [0.08, 30], grow: 12, from: 0.1, rise: [0, 1.5, 0] }
+      - { model: "mysterria:cosmetic/example_paper_bird_wing_l", at: [0.13, 1.45, 0], scale: 1.4, axis: z, swing: [-25, 40, 6], bob: [0.08, 30], grow: 12, from: 0.1, rise: [0, 1.5, 0] }
+      - { model: "mysterria:cosmetic/example_paper_bird_wing_r", at: [-0.13, 1.45, 0], scale: 1.4, axis: z, swing: [25, -40, 6], bob: [0.08, 30], grow: 12, from: 0.1, rise: [0, 1.5, 0] }
 
   jellyfish-courier:
     slot: courier

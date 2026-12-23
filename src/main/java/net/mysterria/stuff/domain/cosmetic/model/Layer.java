@@ -29,11 +29,20 @@ public class Layer {
     private final int growTicks;
     private final Vector3f growFrom;
     private final Vector3f rise;
+    /** The axis swing turns about: x, y or z. */
+    private final char axis;
+    /** Swings and bobs only while its companion is on the move. */
+    private final boolean whileMoving;
+    /** Left out while the player shows a hat. */
+    private final boolean onHead;
 
     /** Ticks the client glides from the pose at {@code age} to the next one; 0 when the layer stands still by then. */
-    public int step(int age) {
+    public int step(int age, boolean moving) {
         if (age < growTicks) {
             return growTicks - age;
+        }
+        if (whileMoving && !moving) {
+            return 0;
         }
         if (swing != null) {
             return (int) swing.z;
@@ -46,17 +55,23 @@ public class Layer {
     }
 
     /** The pose at {@code age}, for a display {@code mount} blocks above the feet of a body {@code size} times normal. */
-    public Transformation pose(int age, float size, float mount) {
+    public Transformation pose(int age, float size, float mount, boolean moving) {
+        boolean still = whileMoving && !moving;
         float grown = growTicks == 0 ? 1 : Math.min(1f, age / (float) growTicks);
         Vector3f place = new Vector3f(at).add(new Vector3f(rise).mul(1 - grown));
-        if (bobHeight != 0) {
+        if (bobHeight != 0 && !still) {
             place.y += bobHeight * (float) Math.sin(Math.TAU * age / bobTicks);
         }
         Quaternionf turn = new Quaternionf().rotateY((float) Math.toRadians(spin * age / 20f % 360))
                 .rotateZ((float) Math.toRadians(rotate.z)).rotateY((float) Math.toRadians(rotate.y)).rotateX((float) Math.toRadians(rotate.x));
-        if (swing != null) {
+        if (swing != null && !still) {
             boolean back = age < growTicks || (age - growTicks) / (int) swing.z % 2 == 0;
-            turn.rotateY((float) Math.toRadians(back ? swing.x : swing.y));
+            float angle = (float) Math.toRadians(back ? swing.x : swing.y);
+            switch (axis) {
+                case 'x' -> turn.rotateX(angle);
+                case 'z' -> turn.rotateZ(angle);
+                default -> turn.rotateY(angle);
+            }
         }
         Vector3f full = new Vector3f(growFrom).lerp(new Vector3f(1), grown).mul(scale).mul(size);
         return new Transformation(place.mul(size).sub(0, mount, 0), turn, full, new Quaternionf());
@@ -64,7 +79,7 @@ public class Layer {
 
     /** Sunk flat into the floor: how a layer leaves. */
     public Transformation gone(int age, float size, float mount) {
-        Transformation pose = pose(age, size, mount);
+        Transformation pose = pose(age, size, mount, false);
         Vector3f flat = new Vector3f(pose.getScale());
         flat.y = FLAT;
         Vector3f floor = new Vector3f(pose.getTranslation());

@@ -42,6 +42,7 @@ dependencies {
     compileOnly 'com.discordsrv:discordsrv:1.30.5'
     compileOnly 'net.luckperms:api:5.5'
     compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
+    compileOnly('io.github.alexdev03:unlimitednametags-api:2.0.0') { transitive = false }
     compileOnly('me.clip:placeholderapi:2.12.3') { transitive = false }
     compileOnly('me.libraryaddict.disguises:libsdisguises:26.8.13') { transitive = false }
     compileOnly 'org.projectlombok:lombok:1.18.48'

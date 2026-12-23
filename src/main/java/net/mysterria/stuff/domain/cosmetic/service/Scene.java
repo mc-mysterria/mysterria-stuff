@@ -1,12 +1,10 @@
 package net.mysterria.stuff.domain.cosmetic.service;
 
 import lombok.Getter;
-import net.mysterria.stuff.domain.cosmetic.model.Cosmetic;
 import net.mysterria.stuff.domain.cosmetic.model.Layer;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -19,81 +17,94 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** One cosmetic drawn around a player, an item display per layer. Only its viewers are sent the displays. */
+/** One cosmetic drawn in the world, an item display per layer. Only its viewers are sent the displays. */
 class Scene {
 
+    static final int GLIDE_TICKS = 3;
     private static final int LEAVE_TICKS = 10;
-    private static final int GLIDE_TICKS = 3;
-    private static final double DRIFT = 4;
-    private static final float YAW_STEP = 3;
     private static final double BLOCKS_PER_RANGE = 64;
 
+    /** Null for a scene that belongs to a place. */
     @Getter
     private final Player owner;
-    @Getter
-    private final Cosmetic cosmetic;
     private final Plugin plugin;
-    private final boolean riding;
+    private final List<Layer> layers;
     private final List<ItemDisplay> displays = new ArrayList<>();
     private final int[] nextPose;
     @Getter
     private final Set<Player> viewers = new HashSet<>();
-    private Location base;
-    private float mount;
-    private float size;
-    private int age;
+    protected final boolean facing;
+    protected Location base;
+    protected float mount;
+    protected float size;
+    protected int age;
+    private boolean moving;
+    private int leaveAt;
 
-    /** @param riding stays on the player, else it plays where the player stands now */
-    Scene(Plugin plugin, Player owner, Cosmetic cosmetic, boolean riding, int range) {
+    /**
+     * @param facing every layer turns with the scene, not just those with turns: true
+     * @param ticks  how long it plays, leaving included
+     */
+    Scene(Plugin plugin, Player owner, List<Layer> layers, Location base, float mount, float size, boolean facing, int ticks, int range) {
         this.plugin = plugin;
         this.owner = owner;
-        this.cosmetic = cosmetic;
-        this.riding = riding;
-        nextPose = new int[cosmetic.getLayers().size()];
-        measure();
-        base = place();
-        for (Layer layer : cosmetic.getLayers()) {
+        this.layers = layers;
+        this.base = base;
+        this.mount = mount;
+        this.size = size;
+        this.facing = facing;
+        leaveAt = ticks - LEAVE_TICKS;
+        nextPose = new int[layers.size()];
+        for (Layer layer : layers) {
             displays.add(base.getWorld().spawn(at(layer), ItemDisplay.class, display -> {
                 display.setPersistent(false);
                 display.setVisibleByDefault(false);
                 display.setItemStack(stack(layer.frame(0)));
                 display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                display.setBrightness(new Display.Brightness(15, 15));
+                // a creature in the dark stays dark, or it would show where its owner is
+                display.setBrightness(facing ? null : new Display.Brightness(15, 15));
                 display.setViewRange((float) (range / BLOCKS_PER_RANGE));
                 display.setTeleportDuration(GLIDE_TICKS);
-                display.setTransformation(layer.pose(0, size, mount));
+                display.setTransformation(layer.pose(0, size, mount, false));
             }));
         }
     }
 
+    Location location() {
+        return base;
+    }
+
     boolean isOver() {
-        return !riding && age >= cosmetic.getTicks() || displays.stream().anyMatch(display -> !display.isValid())
-                || owner.getWorld() != base.getWorld();
+        return age >= leaveAt + LEAVE_TICKS || displays.stream().anyMatch(display -> !display.isValid())
+                || owner != null && owner.getWorld() != base.getWorld();
+    }
+
+    void leave() {
+        leaveAt = Math.min(leaveAt, age + 1);
     }
 
     int[] displayIds() {
         return displays.stream().mapToInt(ItemDisplay::getEntityId).toArray();
     }
 
-    void tick() {
+    final void tick() {
         age++;
-        if (riding) {
-            follow();
-        } else if (age >= cosmetic.getTicks() - LEAVE_TICKS) {
-            if (age == cosmetic.getTicks() - LEAVE_TICKS) {
+        if (age >= leaveAt) {
+            if (age == leaveAt) {
                 each((layer, i) -> glide(i, layer.gone(age, size, mount), LEAVE_TICKS));
             }
             return;
         }
+        follow();
         each((layer, i) -> {
             if (layer.getFrames().size() > 1 && age % layer.getFrameTicks() == 0) {
                 displays.get(i).setItemStack(stack(layer.frame(age)));
             }
             if (age >= nextPose[i]) {
-                int step = layer.step(age);
+                int step = layer.step(age, moving);
                 nextPose[i] = step == 0 ? Integer.MAX_VALUE : age + step;
                 if (step > 0) {
-                    glide(i, layer.pose(age + step, size, mount), step);
+                    glide(i, layer.pose(age + step, size, mount, moving), step);
                 }
             }
         });
@@ -118,53 +129,41 @@ class Scene {
         viewers.clear();
     }
 
-    private void follow() {
-        if (measure()) {
-            each((layer, i) -> {
-                glide(i, layer.pose(age + GLIDE_TICKS, size, mount), GLIDE_TICKS);
-                nextPose[i] = age + GLIDE_TICKS;
-            });
-        }
-        Location now = place();
-        if (now.getWorld() != base.getWorld()) {
+    /** Keeps the scene where it belongs, once a tick. */
+    protected void follow() {
+    }
+
+    protected void setMoving(boolean moving) {
+        if (this.moving == moving) {
             return;
         }
-        // riders stay on the player by themselves: the server only keeps them in the same chunks and turns them
-        boolean moved = now.distanceSquared(base) > DRIFT * DRIFT;
-        boolean turned = Math.abs(Math.IEEEremainder(now.getYaw() - base.getYaw(), 360)) >= YAW_STEP;
-        if (!moved && !turned) {
-            return;
-        }
-        base = now;
+        this.moving = moving;
         each((layer, i) -> {
-            if (moved || layer.isTurns()) {
+            if (layer.isWhileMoving()) {
+                glide(i, layer.pose(age + GLIDE_TICKS, size, mount, moving), GLIDE_TICKS);
+                nextPose[i] = age + GLIDE_TICKS;
+            }
+        });
+    }
+
+    protected void repose() {
+        each((layer, i) -> {
+            glide(i, layer.pose(age + GLIDE_TICKS, size, mount, moving), GLIDE_TICKS);
+            nextPose[i] = age + GLIDE_TICKS;
+        });
+    }
+
+    protected void place(boolean onlyTurned) {
+        each((layer, i) -> {
+            if (!onlyTurned || facing || layer.isTurns()) {
                 displays.get(i).teleport(at(layer));
             }
         });
     }
 
-    /** A rider sits on top of the player's box, which is lower when sneaking and grows with the player. */
-    private boolean measure() {
-        float height = riding ? (float) owner.getHeight() : 0;
-        float scale = (float) owner.getAttribute(Attribute.SCALE).getValue();
-        if (height == mount && scale == size) {
-            return false;
-        }
-        mount = height;
-        size = scale;
-        return true;
-    }
-
-    private Location place() {
-        Location place = owner.getLocation().add(0, mount, 0);
-        place.setYaw(owner.getBodyYaw());
-        place.setPitch(0);
-        return place;
-    }
-
     private Location at(Layer layer) {
         Location at = base.clone();
-        if (!layer.isTurns()) {
+        if (!facing && !layer.isTurns()) {
             at.setYaw(0);
         }
         return at;
@@ -179,7 +178,7 @@ class Scene {
 
     private void each(LayerAction action) {
         for (int i = 0; i < displays.size(); i++) {
-            action.accept(cosmetic.getLayers().get(i), i);
+            action.accept(layers.get(i), i);
         }
     }
 
