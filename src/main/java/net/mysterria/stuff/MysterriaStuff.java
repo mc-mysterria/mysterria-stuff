@@ -19,7 +19,8 @@ import net.mysterria.stuff.domain.booster.service.BoosterPatriarchService;
 import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
 import net.mysterria.stuff.domain.chat.service.ChatShortcutService;
 import net.mysterria.stuff.domain.cosmetic.listener.CosmeticListener;
-import net.mysterria.stuff.domain.cosmetic.menu.CosmeticsMenu;
+import net.mysterria.stuff.domain.cosmetic.listener.ShowcaseListener;
+import net.mysterria.stuff.domain.cosmetic.menu.WardrobeMenu;
 import net.mysterria.stuff.domain.cosmetic.papi.CosmeticsExpansion;
 import net.mysterria.stuff.domain.cosmetic.service.ArrivalService;
 import net.mysterria.stuff.domain.cosmetic.service.ChronicleAuras;
@@ -27,6 +28,7 @@ import net.mysterria.stuff.domain.cosmetic.service.Concealment;
 import net.mysterria.stuff.domain.cosmetic.service.CosmeticCatalog;
 import net.mysterria.stuff.domain.cosmetic.service.CosmeticOwnership;
 import net.mysterria.stuff.domain.cosmetic.service.SceneService;
+import net.mysterria.stuff.domain.cosmetic.service.Showcase;
 import net.mysterria.stuff.domain.cosmetic.service.Wardrobe;
 import net.mysterria.stuff.domain.entity.listener.CamelAiListener;
 import net.mysterria.stuff.domain.entity.listener.SkeletonHorseListener;
@@ -63,6 +65,7 @@ public class MysterriaStuff extends JavaPlugin {
     private BoosterPatriarchService boosterPatriarch;
     private CosmeticCatalog cosmetics;
     private SceneService scenes;
+    private Showcase showcase;
 
     @Override
     public void onEnable() {
@@ -116,6 +119,9 @@ public class MysterriaStuff extends JavaPlugin {
         }
         if (joinMessageSessions != null) {
             joinMessageSessions.abandonAll();
+        }
+        if (showcase != null) {
+            showcase.closeAll();
         }
         if (scenes != null) {
             scenes.close();
@@ -201,7 +207,12 @@ public class MysterriaStuff extends JavaPlugin {
         scenes.open();
         register(new CosmeticListener(scenes, new ArrivalService(this, wardrobe, concealment, scenes)));
         subcommands.add(new CosmeticSubcommand(cosmetics, new CosmeticOwnership(LuckPermsProvider.get(), cosmetics), wardrobe, scenes));
-        getCommand("cosmetics").setExecutor(new CosmeticsCommand(new CosmeticsMenu(cosmetics, wardrobe, scenes, chronicle)));
+        WardrobeMenu menu = new WardrobeMenu(cosmetics, wardrobe, scenes, chronicle);
+        showcase = new Showcase(this, cosmetics);
+        register(new ShowcaseListener(showcase, menu));
+        CosmeticsCommand command = new CosmeticsCommand(menu, showcase);
+        getCommand("cosmetics").setExecutor(command);
+        getCommand("cosmetics").setTabCompleter(command);
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new CosmeticsExpansion(this, cosmetics, wardrobe, scenes).register();
         }

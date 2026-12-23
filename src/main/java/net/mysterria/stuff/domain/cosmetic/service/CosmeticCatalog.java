@@ -134,7 +134,7 @@ public class CosmeticCatalog {
         if (Slots.NAMEPLATE.equals(slot) && plate == null || Slots.HAT.equals(slot) && model == null || slot != null && LAYERED.contains(slot) && layers.isEmpty()) {
             throw invalid(id, "nothing to draw");
         }
-        return new Cosmetic(id, slot, english, item.getString("name.uk", english), icon, item.getInt("ticks", DEFAULT_TICKS),
+        return new Cosmetic(id, slot, english, item.getString("name.uk", english), icon, item.getString("picture"), item.getInt("ticks", DEFAULT_TICKS),
                 layers, plate, model, item.getInt("height"), vector(id, Map.of("place", item.getList("place", DEFAULT_PLACE)), "place", 0), item.getBoolean("flies"));
     }
 
