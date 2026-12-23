@@ -47,6 +47,14 @@ dependencies {
     compileOnly('me.libraryaddict.disguises:libsdisguises:26.8.13') { transitive = false }
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
+    testImplementation 'io.papermc.paper:paper-api:26.4.build.+'
+    testImplementation platform('org.junit:junit-bom:6.1.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
 }
 
 java {

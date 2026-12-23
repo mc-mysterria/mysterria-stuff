@@ -19,9 +19,13 @@ public class Concealment {
     public boolean isHidden(Player player) {
         return player.isDead() || player.getGameMode() == GameMode.SPECTATOR
                 || player.isInvisible() || player.hasPotionEffect(PotionEffectType.INVISIBILITY)
-                || player.getMetadata("vanished").stream().anyMatch(MetadataValue::asBoolean)
+                || isVanished(player)
                 || Bukkit.getPluginManager().isPluginEnabled("CircleOfImagination") && CoiStatus.isVanished(player)
                 || Bukkit.getPluginManager().isPluginEnabled("LibsDisguises") && DisguiseAPI.isDisguised(player);
+    }
+
+    public static boolean isVanished(Player player) {
+        return player.getMetadata("vanished").stream().anyMatch(MetadataValue::asBoolean);
     }
 
     public boolean isInIntro(Player player) {

@@ -3,14 +3,15 @@ package net.mysterria.stuff.domain.joinmessage.service;
 import lombok.Getter;
 import net.mysterria.stuff.domain.joinmessage.model.LegacyMessages;
 import net.mysterria.stuff.domain.joinmessage.model.MessageEntry;
+import net.mysterria.stuff.domain.joinmessage.model.MessagePair;
 import net.mysterria.stuff.domain.joinmessage.model.source.SetResult;
 import net.mysterria.stuff.util.log.PrettyLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.Statistic;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class JoinMessageStore {
 
@@ -35,6 +37,7 @@ public class JoinMessageStore {
     private final LegacyJoinMessageImporter importer = new LegacyJoinMessageImporter();
     private final Map<UUID, MessageEntry> byUuid = new HashMap<>();
     private final Map<String, MessageEntry> pendingByName = new HashMap<>();
+    private final Map<UUID, Integer> shownPair = new HashMap<>();
 
     @Getter
     private String defaultJoinMessage;
@@ -43,8 +46,8 @@ public class JoinMessageStore {
     @Getter
     private String firstJoinMessage;
 
-    public JoinMessageStore(Plugin plugin) {
-        this.directory = new File(plugin.getDataFolder(), "messages");
+    public JoinMessageStore(File dataFolder) {
+        this.directory = new File(dataFolder, "messages");
         this.file = new File(directory, "join-quit-messages.yml");
         load();
     }
@@ -66,12 +69,52 @@ public class JoinMessageStore {
 
     public String resolveJoinMessage(Player player) {
         MessageEntry entry = resolveEntry(player);
-        return withName(entry != null && hasText(entry.getJoin()) ? entry.getJoin() : defaultJoinMessage, player);
+        int visits = player.getStatistic(Statistic.LEAVE_GAME);
+        shownPair.put(player.getUniqueId(), visits);
+        String join = entry == null ? null : pairFor(entry, visits).getJoin();
+        return withName(hasText(join) ? join : defaultJoinMessage, player);
     }
 
     public String resolveQuitMessage(Player player) {
         MessageEntry entry = resolveEntry(player);
-        return withName(entry != null && hasText(entry.getQuit()) ? entry.getQuit() : defaultQuitMessage, player);
+        Integer shown = shownPair.remove(player.getUniqueId());
+        String quit = entry == null ? null : pairFor(entry, shown == null ? 0 : shown).getQuit();
+        return withName(hasText(quit) ? quit : defaultQuitMessage, player);
+    }
+
+    public String joinSoundOf(Player player) {
+        MessageEntry entry = byUuid.get(player.getUniqueId());
+        return entry == null ? null : entry.getSound();
+    }
+
+    public boolean replaceMessages(Player player, List<MessagePair> pairs, String sound, boolean freeChange) {
+        UUID uuid = player.getUniqueId();
+        MessageEntry previous = resolveEntry(player);
+        MessageEntry entry = new MessageEntry(uuid, player.getName(), null, null);
+        entry.setPairs(pairs.stream()
+                .map(pair -> new MessagePair(clean(pair.getJoin()), clean(pair.getQuit())))
+                .collect(Collectors.toCollection(ArrayList::new)));
+        entry.setSound(sound);
+        if (freeChange) {
+            entry.setLastFreeChange(System.currentTimeMillis());
+        } else if (previous != null) {
+            entry.setLastFreeChange(previous.getLastFreeChange());
+        }
+        byUuid.put(uuid, entry);
+        if (save()) {
+            return true;
+        }
+        if (previous == null) {
+            byUuid.remove(uuid);
+        } else {
+            byUuid.put(uuid, previous);
+        }
+        return false;
+    }
+
+    public boolean resetFreeChange(MessageEntry entry) {
+        entry.setLastFreeChange(0);
+        return save();
     }
 
     public SetResult setPlayerMessages(OfflinePlayer target, String join, String quit) {
@@ -79,10 +122,11 @@ public class JoinMessageStore {
         if (invalid != null) {
             return invalid;
         }
-        String name = target.getName() != null ? target.getName() : target.getUniqueId().toString();
-        pendingByName.remove(nameKey(name));
-        MessageEntry entry = byUuid.computeIfAbsent(target.getUniqueId(), uuid -> new MessageEntry(uuid, name, null, null));
-        entry.setName(name);
+        MessageEntry entry = byUuid.computeIfAbsent(target.getUniqueId(), uuid -> new MessageEntry(uuid, uuid.toString(), null, null));
+        if (target.getName() != null) {
+            entry.setName(target.getName());
+        }
+        pendingByName.remove(nameKey(entry.getName()));
         apply(entry, join, quit);
         return save() ? SetResult.OK : SetResult.WRITE_ERROR;
     }
@@ -181,12 +225,12 @@ public class JoinMessageStore {
                 continue;
             }
             boolean filled = false;
-            if (existing.getJoin() == null && legacyJoin != null) {
-                existing.setJoin(legacyJoin);
+            if (existing.first().getJoin() == null && legacyJoin != null) {
+                existing.first().setJoin(legacyJoin);
                 filled = true;
             }
-            if (existing.getQuit() == null && legacyQuit != null) {
-                existing.setQuit(legacyQuit);
+            if (existing.first().getQuit() == null && legacyQuit != null) {
+                existing.first().setQuit(legacyQuit);
                 filled = true;
             }
             if (filled) {
@@ -199,12 +243,14 @@ public class JoinMessageStore {
         return recovered;
     }
 
-    private MessageEntry resolveEntry(Player player) {
+    public MessageEntry resolveEntry(Player player) {
         MessageEntry entry = byUuid.get(player.getUniqueId());
         MessageEntry legacyMatch = pendingByName.remove(nameKey(player.getName()));
         if (legacyMatch != null) {
             if (entry == null) {
-                entry = new MessageEntry(player.getUniqueId(), player.getName(), legacyMatch.getJoin(), legacyMatch.getQuit());
+                entry = legacyMatch;
+                entry.setUuid(player.getUniqueId());
+                entry.setName(player.getName());
                 byUuid.put(player.getUniqueId(), entry);
             }
             save();
@@ -213,6 +259,10 @@ public class JoinMessageStore {
             save();
         }
         return entry;
+    }
+
+    private MessagePair pairFor(MessageEntry entry, int visits) {
+        return entry.getPairs().get(visits % entry.getPairs().size());
     }
 
     private void read(YamlConfiguration yaml) {
@@ -225,8 +275,12 @@ public class JoinMessageStore {
             for (String key : players.getKeys(false)) {
                 try {
                     UUID uuid = UUID.fromString(key);
-                    byUuid.put(uuid, new MessageEntry(uuid, players.getString(key + ".name", key),
-                            players.getString(key + ".join"), players.getString(key + ".quit")));
+                    ConfigurationSection player = players.getConfigurationSection(key);
+                    if (player == null) {
+                        PrettyLogger.warn("Skipping empty entry in join/quit store: " + key);
+                        continue;
+                    }
+                    byUuid.put(uuid, readEntry(uuid, player.getString("name", key), player.getValues(false)));
                 } catch (IllegalArgumentException e) {
                     PrettyLogger.warn("Skipping invalid UUID in join/quit store: " + key);
                 }
@@ -237,10 +291,52 @@ public class JoinMessageStore {
         for (Map<?, ?> raw : yaml.getMapList("pending")) {
             Object name = raw.get("name");
             if (name != null) {
-                pendingByName.put(nameKey(name.toString()), new MessageEntry(null, name.toString(),
-                        stringOrNull(raw.get("join")), stringOrNull(raw.get("quit"))));
+                pendingByName.put(nameKey(name.toString()), readEntry(null, name.toString(), raw));
             }
         }
+    }
+
+    private MessageEntry readEntry(UUID uuid, String name, Map<?, ?> raw) {
+        MessageEntry entry = new MessageEntry(uuid, name, stringOrNull(raw.get("join")), stringOrNull(raw.get("quit")));
+        if (raw.get("extra") instanceof List<?> extra) {
+            for (Object pair : extra) {
+                if (pair instanceof Map<?, ?> map) {
+                    entry.getPairs().add(new MessagePair(stringOrNull(map.get("join")), stringOrNull(map.get("quit"))));
+                }
+            }
+        }
+        entry.setSound(stringOrNull(raw.get("sound")));
+        if (raw.get("last-free-change") instanceof Number millis) {
+            entry.setLastFreeChange(millis.longValue());
+        }
+        return entry;
+    }
+
+    private Map<String, Object> writeEntry(MessageEntry entry) {
+        Map<String, Object> raw = new LinkedHashMap<>();
+        raw.put("name", entry.getName());
+        raw.putAll(writePair(entry.first()));
+        if (entry.getPairs().size() > 1) {
+            raw.put("extra", entry.getPairs().stream().skip(1).map(this::writePair).toList());
+        }
+        if (entry.getSound() != null) {
+            raw.put("sound", entry.getSound());
+        }
+        if (entry.getLastFreeChange() != 0) {
+            raw.put("last-free-change", entry.getLastFreeChange());
+        }
+        return raw;
+    }
+
+    private Map<String, Object> writePair(MessagePair pair) {
+        Map<String, Object> raw = new LinkedHashMap<>();
+        if (pair.getJoin() != null) {
+            raw.put("join", pair.getJoin());
+        }
+        if (pair.getQuit() != null) {
+            raw.put("quit", pair.getQuit());
+        }
+        return raw;
     }
 
     private boolean save() {
@@ -249,25 +345,10 @@ public class JoinMessageStore {
         yaml.set("default.quit", defaultQuitMessage);
         yaml.set("first-join", firstJoinMessage);
         for (MessageEntry entry : byUuid.values()) {
-            String base = "players." + entry.getUuid();
-            yaml.set(base + ".name", entry.getName());
-            yaml.set(base + ".join", entry.getJoin());
-            yaml.set(base + ".quit", entry.getQuit());
+            yaml.createSection("players." + entry.getUuid(), writeEntry(entry));
         }
-        List<Map<String, Object>> pending = new ArrayList<>();
-        for (MessageEntry entry : pendingByName.values()) {
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("name", entry.getName());
-            if (entry.getJoin() != null) {
-                map.put("join", entry.getJoin());
-            }
-            if (entry.getQuit() != null) {
-                map.put("quit", entry.getQuit());
-            }
-            pending.add(map);
-        }
-        if (!pending.isEmpty()) {
-            yaml.set("pending", pending);
+        if (!pendingByName.isEmpty()) {
+            yaml.set("pending", pendingByName.values().stream().map(this::writeEntry).toList());
         }
         return write(yaml);
     }
@@ -328,15 +409,19 @@ public class JoinMessageStore {
 
     private boolean clear(Map<?, MessageEntry> entries, Object key, boolean join, boolean quit) {
         MessageEntry entry = entries.get(key);
-        if (entry == null || (!(join && entry.getJoin() != null) && !(quit && entry.getQuit() != null))) {
+        if (entry == null || entry.getPairs().stream()
+                .noneMatch(pair -> join && pair.getJoin() != null || quit && pair.getQuit() != null)) {
             return false;
         }
-        if (join) {
-            entry.setJoin(null);
+        for (MessagePair pair : entry.getPairs()) {
+            if (join) {
+                pair.setJoin(null);
+            }
+            if (quit) {
+                pair.setQuit(null);
+            }
         }
-        if (quit) {
-            entry.setQuit(null);
-        }
+        entry.getPairs().removeIf(MessagePair::isEmpty);
         if (entry.isEmpty()) {
             entries.remove(key);
         }
@@ -355,11 +440,15 @@ public class JoinMessageStore {
 
     private void apply(MessageEntry entry, String join, String quit) {
         if (join != null) {
-            entry.setJoin(toStored(sanitize(join)));
+            entry.first().setJoin(clean(join));
         }
         if (quit != null) {
-            entry.setQuit(toStored(sanitize(quit)));
+            entry.first().setQuit(clean(quit));
         }
+    }
+
+    private String clean(String message) {
+        return toStored(sanitize(message));
     }
 
     private String toStored(String message) {

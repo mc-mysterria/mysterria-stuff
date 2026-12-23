@@ -37,6 +37,7 @@ import net.mysterria.stuff.domain.joinmessage.listener.JoinMessageSessionListene
 import net.mysterria.stuff.domain.joinmessage.listener.JoinQuitMessageListener;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageSessionService;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageStore;
+import net.mysterria.stuff.domain.joinmessage.service.JoinSoundService;
 import net.mysterria.stuff.domain.lastsprint.listener.LastSprintJoinListener;
 import net.mysterria.stuff.domain.lastsprint.listener.LastSprintKitMenuListener;
 import net.mysterria.stuff.domain.lastsprint.service.LastSprintService;
@@ -179,10 +180,11 @@ public class MysterriaStuff extends JavaPlugin {
     private void enableJoinMessages() {
         TokenItem token = new TokenItem(List.of(new NamespacedKey(this, "joinmsg_token"),
                 new NamespacedKey(this, "chatcontrol_token")), configManager::getJoinMessageToken);
-        joinMessageStore = new JoinMessageStore(this);
-        joinMessageSessions = new JoinMessageSessionService(joinMessageStore, token);
-        register(new JoinQuitMessageListener(joinMessageStore), new JoinMessageSessionListener(this, token, joinMessageSessions));
-        subcommands.add(new JoinMessageSubcommand(token, joinMessageStore, joinMessageSessions));
+        joinMessageStore = new JoinMessageStore(getDataFolder());
+        JoinSoundService joinSounds = new JoinSoundService(configManager::getJoinSounds);
+        joinMessageSessions = new JoinMessageSessionService(joinMessageStore, joinSounds, token);
+        register(new JoinQuitMessageListener(joinMessageStore, joinSounds), new JoinMessageSessionListener(this, token, joinMessageSessions));
+        subcommands.add(new JoinMessageSubcommand(token, joinMessageStore, joinSounds, joinMessageSessions));
         activeFeatures.add("join/quit messages");
     }
 
