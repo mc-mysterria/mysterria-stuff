@@ -13,13 +13,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-/** /cosmetics opens the wardrobe, /cosmetics off takes everything off. /cosmetics showcase [kind|off], for staff, stands copies of the player side by side. */
+/** /cosmetics opens the wardrobe, /cosmetics off takes everything off. /cosmetics showcase [kind|off], for staff, stands copies of the player side by side; showcase film [kind] shows them one after another for a recording. */
 @RequiredArgsConstructor
 public class CosmeticsCommand implements TabExecutor {
 
     private static final String STAFF = "mysterriastuff.cosmetic";
     private static final String SHOWCASE = "showcase";
     private static final String OFF = "off";
+    private static final String FILM = "film";
 
     private final WardrobeMenu menu;
     private final Showcase showcase;
@@ -40,10 +41,26 @@ public class CosmeticsCommand implements TabExecutor {
         String kind = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "all";
         if (kind.equals(OFF)) {
             showcase.close(player.getUniqueId());
+        } else if (kind.equals(FILM)) {
+            film(player, args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "all");
         } else if (showcase.open(player, kind) == 0) {
-            player.sendRichMessage("<red>/cosmetics showcase " + String.join("|", showcase.choices()) + "|" + OFF);
+            usage(player, OFF + "|" + FILM + " <kind>|");
         }
         return true;
+    }
+
+    private void film(Player player, String kind) {
+        int seconds = showcase.film(player, kind);
+        if (seconds == 0) {
+            usage(player, FILM + " ");
+            return;
+        }
+        player.sendRichMessage("<gold>Filming starts in 6 seconds</gold> <gray>and takes up to %d:%02d. Press F1, start recording and stand still. Stop early with /cosmetics showcase off."
+                .formatted(seconds / 60, seconds % 60));
+    }
+
+    private void usage(Player player, String word) {
+        player.sendRichMessage("<red>/cosmetics showcase " + word + String.join("|", showcase.choices()));
     }
 
     @Override
@@ -51,7 +68,8 @@ public class CosmeticsCommand implements TabExecutor {
         boolean staff = sender.hasPermission(STAFF);
         Stream<String> words = switch (args.length) {
             case 1 -> staff ? Stream.of(OFF, SHOWCASE) : Stream.of(OFF);
-            case 2 -> !staff || !args[0].equalsIgnoreCase(SHOWCASE) ? Stream.empty() : Stream.concat(showcase.choices().stream(), Stream.of(OFF));
+            case 2 -> !staff || !args[0].equalsIgnoreCase(SHOWCASE) ? Stream.empty() : Stream.concat(showcase.choices().stream(), Stream.of(FILM, OFF));
+            case 3 -> staff && args[0].equalsIgnoreCase(SHOWCASE) && args[1].equalsIgnoreCase(FILM) ? showcase.choices().stream() : Stream.empty();
             default -> Stream.empty();
         };
         return words.filter(word -> word.startsWith(args[args.length - 1].toLowerCase(Locale.ROOT))).toList();
