@@ -322,7 +322,15 @@ items:
   backlund-pillar-box:
     slot: courier
     icon: OXIDIZED_COPPER_CHEST
-    name: { en: "Backlund Pillar Box", uk: "Поштова скриня Баклунда" }
+    name: { en: "Backlund Pillar Box", uk: "Поштова Скринька Беклунда" }
+  paper-footman:
+    slot: courier
+    icon: PAPER
+    name: { en: "Paper Footman", uk: "Паперовий Лакей" }
+  hollow-lady:
+    slot: courier
+    icon: WITHER_ROSE
+    name: { en: "Hollow Lady", uk: "Порожня Леді" }
 
   ghost-ship:
     slot: ship
