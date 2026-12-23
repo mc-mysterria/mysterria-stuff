@@ -20,6 +20,8 @@ public class Cosmetic {
     private final String englishName;
     private final String ukrainianName;
     private final Material icon;
+    /** The item model the menu shows in place of the icon, or null. */
+    private final String picture;
     private final int ticks;
     private final List<Layer> layers;
     private final Plate plate;

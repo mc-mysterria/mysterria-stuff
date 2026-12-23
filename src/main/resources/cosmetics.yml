@@ -4,7 +4,7 @@
 # An item needs a name. Everything else depends on what it is:
 #   slot    aura, arrival, nameplate, hat, companion, courier, ship, look/<ability>. One item is worn per slot.
 #           Without a slot, owning it is enough (emotes).
-#   icon    the material shown in /cosmetics
+#   icon    the material shown in /cosmetics, or picture: an item model shown instead
 #   layers  auras, arrivals, companions and couriers: the models to draw, each one item model from the resource pack
 #   ticks   arrivals: how long it plays
 #   model   hats: the item model, made by mysterria-resources tools/cosmetics/custom.py. height is how many pixels it
@@ -39,13 +39,29 @@ nameplate:
 
 messages:
   en:
-    title: "Cosmetics"
+    take-off: "Take off"
+    worn: "Wearing"
+    tab-auras: "Auras"
+    tab-arrivals: "Arrivals"
+    tab-names: "Names"
+    tab-company: "Hats and companions"
+    tab-ships: "Ships"
+    tab-looks: "Ability looks"
+    tab-emotes: "Emotes"
     none: "<gray>You don't own any cosmetics yet. You can find them at <aqua>mysterria.net</aqua>."
     others-shown: "Other players' cosmetics are shown"
     others-hidden: "Other players' cosmetics are hidden"
     chronicle: "<gray>You are wearing an aura from your Chronicle. Take it off in <aqua>/chronicle</aqua> to show this one."
   uk:
-    title: "Косметика"
+    take-off: "Зняти"
+    worn: "Вдягнено"
+    tab-auras: "Аури"
+    tab-arrivals: "Появи"
+    tab-names: "Імена"
+    tab-company: "Капелюхи й супутники"
+    tab-ships: "Кораблі"
+    tab-looks: "Вигляд здібностей"
+    tab-emotes: "Емоції"
     none: "<gray>У тебе ще немає косметики. Її можна знайти на <aqua>mysterria.net</aqua>."
     others-shown: "Косметику інших гравців видно"
     others-hidden: "Косметику інших гравців приховано"
@@ -55,6 +71,7 @@ items:
   fogbound-aura:
     slot: aura
     icon: LIGHT_GRAY_DYE
+    picture: "mysterria:cosmetic/sigil_fool"
     name: { en: "Fogbound Aura", uk: "Аура: Туманний" }
     layers:
       - { model: "mysterria:cosmetic/sigil_fool", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
@@ -64,6 +81,7 @@ items:
   bat-swarm-aura:
     slot: aura
     icon: RED_DYE
+    picture: "mysterria:cosmetic/sigil_moon"
     name: { en: "Bat Swarm Aura", uk: "Аура: Зграя Кажанів" }
     layers:
       - { model: "mysterria:cosmetic/sigil_moon", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
@@ -75,6 +93,7 @@ items:
   undertow-aura:
     slot: aura
     icon: LIGHT_BLUE_DYE
+    picture: "mysterria:cosmetic/sigil_tyrant"
     name: { en: "Undertow Aura", uk: "Аура: Глибинна Течія" }
     layers:
       - { model: "mysterria:cosmetic/sigil_tyrant", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
@@ -84,6 +103,7 @@ items:
   frost-crown-aura:
     slot: aura
     icon: WHITE_DYE
+    picture: "mysterria:cosmetic/ice_crown"
     name: { en: "Frost Crown Aura", uk: "Аура: Крижана Корона" }
     layers:
       - { model: "mysterria:cosmetic/sigil_fortune", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
@@ -104,6 +124,7 @@ items:
   moonrise-arrival:
     slot: arrival
     icon: RED_CANDLE
+    picture: "mysterria:cosmetic/moon_disc"
     name: { en: "Moonrise Arrival", uk: "Поява: Схід Місяця" }
     ticks: 80
     layers:
@@ -159,6 +180,7 @@ items:
   example-top-hat:
     slot: hat
     icon: BLACK_DYE
+    picture: "mysterria:cosmetic/example_top_hat"
     name: { en: "Example Top Hat", uk: "Приклад: Циліндр" }
     model: "mysterria:cosmetic/example_top_hat"
     height: 8
