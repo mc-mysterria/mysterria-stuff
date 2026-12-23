@@ -50,6 +50,8 @@ public class Showcase {
     private static final Map<String, String> GROUPS = groups();
     private static final String ASK = "showcase";
     private static final String GUNS = "guns";
+    /** The samples of docs/CUSTOM_COSMETICS.md (mysterria-resources), which nobody buys. */
+    private static final String SAMPLE = "example-";
     private static final int PER_ROW = 8;
     private static final double AHEAD = 5;
     private static final double SPACING = 3.2;
@@ -227,7 +229,7 @@ public class Showcase {
 
     private List<Entry> entries(Player viewer) {
         List<Entry> entries = new ArrayList<>();
-        GROUPS.forEach((group, slot) -> catalog.all().stream().filter(cosmetic -> slot.equals(cosmetic.getSlot()))
+        GROUPS.forEach((group, slot) -> catalog.all().stream().filter(cosmetic -> slot.equals(cosmetic.getSlot()) && !cosmetic.getId().startsWith(SAMPLE))
                 .filter(cosmetic -> !cosmetic.getLayers().isEmpty() || cosmetic.getPlate() != null || cosmetic.getModel() != null)
                 .forEach(cosmetic -> entries.add(new Entry(cosmetic.getId(), group,
                         viewer == null ? Component.empty() : Component.text(catalog.name(cosmetic, viewer)), figure -> dress(figure, cosmetic)))));
