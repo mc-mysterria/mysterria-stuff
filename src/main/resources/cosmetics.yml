@@ -1,0 +1,221 @@
+# Every cosmetic the store or staff can give: /mystuff cosmetic give <player> <id>
+# Run /mystuff reload after a change.
+#
+# An item needs a name. Everything else depends on what it is:
+#   slot    aura, arrival, nameplate, hat, companion, courier, ship, look/<ability>. One item is worn per slot.
+#           Without a slot, owning it is enough (emotes).
+#   icon    the material shown in /cosmetics
+#   layers  auras and arrivals: the models to draw, each one item model from the resource pack
+#   ticks   arrivals: how long it plays
+#   plate   nameplates: a font made by mysterria-resources tools/cosmetics/build.py, and the colour of the name
+# Couriers, ships, looks and emotes are drawn by their own plugins, so here they only have a name and a slot.
+#
+# Layer keys, in blocks, degrees and ticks (20 a second):
+#   model   the item model. frames: [a, b] shows several in turn instead, frame-ticks each
+#   at      [left, up, forward] from the feet, 0 0 0 when missing
+#   scale   one number, or [x, y, z]
+#   rotate  [x, y, z], fixed
+#   turns   true: stays behind or in front of the body when the player turns
+#   spin    degrees a second about the vertical
+#   swing   [from, to, ticks] back and forth about the layer's own vertical, for wings
+#   bob     [height, ticks] up and down
+#   grow    ticks to grow in, starting at from (scale, 1 = full size) and rise ([left, up, forward] away)
+
+limits:
+  # blocks, and how many auras and arrivals one player sees at once (the nearest)
+  range: 32
+  per-viewer: 12
+
+nameplate:
+  # what the name placeholders show without a nameplate
+  plain: "<#C0A8E0>{name}</#C0A8E0>"
+
+messages:
+  en:
+    title: "Cosmetics"
+    none: "<gray>You don't own any cosmetics yet. You can find them at <aqua>mysterria.net</aqua>."
+    others-shown: "Other players' cosmetics are shown"
+    others-hidden: "Other players' cosmetics are hidden"
+    chronicle: "<gray>You are wearing an aura from your Chronicle. Take it off in <aqua>/chronicle</aqua> to show this one."
+  uk:
+    title: "Косметика"
+    none: "<gray>У тебе ще немає косметики. Її можна знайти на <aqua>mysterria.net</aqua>."
+    others-shown: "Косметику інших гравців видно"
+    others-hidden: "Косметику інших гравців приховано"
+    chronicle: "<gray>На тобі аура з Хроніки. Зніми її в <aqua>/chronicle</aqua>, щоб було видно цю."
+
+items:
+  fogbound-aura:
+    slot: aura
+    icon: LIGHT_GRAY_DYE
+    name: { en: "Fogbound Aura", uk: "Аура: Туманний" }
+    layers:
+      - { model: "mysterria:cosmetic/sigil_fool", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
+      - { model: "mysterria:cosmetic/sigil_fool", at: [0, 0.04, 0], scale: 2.8, rotate: [-90, 0, 0], spin: 6 }
+      - { model: "mysterria:cosmetic/fog_rise", spin: 45 }
+      - { model: "mysterria:cosmetic/fog_low", spin: -30 }
+  bat-swarm-aura:
+    slot: aura
+    icon: RED_DYE
+    name: { en: "Bat Swarm Aura", uk: "Аура: Зграя Кажанів" }
+    layers:
+      - { model: "mysterria:cosmetic/sigil_moon", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
+      - { model: "mysterria:cosmetic/sigil_moon", at: [0, 0.04, 0], scale: 2.8, rotate: [-90, 0, 0], spin: 6 }
+      - { model: "mysterria:cosmetic/wing_l", at: [-0.08, 1.3, -0.2], scale: 1.15, rotate: [0, 0, -34], swing: [-8, -36, 14], turns: true }
+      - { model: "mysterria:cosmetic/wing_r", at: [0.08, 1.3, -0.2], scale: 1.15, rotate: [0, 0, 34], swing: [8, 36, 14], turns: true }
+      - { frames: ["mysterria:cosmetic/bats_wide_up", "mysterria:cosmetic/bats_wide_mid", "mysterria:cosmetic/bats_wide_down", "mysterria:cosmetic/bats_wide_mid"], frame-ticks: 3, at: [0, 1.1, 0], spin: -60 }
+      - { frames: ["mysterria:cosmetic/bats_near_up", "mysterria:cosmetic/bats_near_mid", "mysterria:cosmetic/bats_near_down", "mysterria:cosmetic/bats_near_mid"], frame-ticks: 3, at: [0, 0.45, 0], spin: 75 }
+  undertow-aura:
+    slot: aura
+    icon: LIGHT_BLUE_DYE
+    name: { en: "Undertow Aura", uk: "Аура: Глибинна Течія" }
+    layers:
+      - { model: "mysterria:cosmetic/sigil_tyrant", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
+      - { model: "mysterria:cosmetic/sigil_tyrant", at: [0, 0.04, 0], scale: 2.8, rotate: [-90, 0, 0], spin: 6 }
+      - { model: "mysterria:cosmetic/water_rise", spin: 60 }
+      - { model: "mysterria:cosmetic/bubbles", spin: -20, bob: [0.08, 60] }
+  frost-crown-aura:
+    slot: aura
+    icon: WHITE_DYE
+    name: { en: "Frost Crown Aura", uk: "Аура: Крижана Корона" }
+    layers:
+      - { model: "mysterria:cosmetic/sigil_fortune", at: [0, 1.3, -0.62], scale: 1.9, turns: true }
+      - { model: "mysterria:cosmetic/sigil_fortune", at: [0, 0.04, 0], scale: 2.8, rotate: [-90, 0, 0], spin: 6 }
+      - { model: "mysterria:cosmetic/ice_crown", at: [0, 1.82, 0], scale: [0.8, 0.45, 0.8], spin: 45, bob: [0.03, 40] }
+      - { model: "mysterria:cosmetic/snow_drift", spin: 30 }
+
+  out-of-the-fog-arrival:
+    slot: arrival
+    icon: GRAY_CANDLE
+    name: { en: "Out of the Fog Arrival", uk: "Поява: Із Туману" }
+    ticks: 80
+    layers:
+      - { model: "mysterria:cosmetic/sigil_fool", at: [0, 1.75, -1.2], scale: 3.2, turns: true, grow: 16, from: 0.2 }
+      - { model: "mysterria:cosmetic/sigil_fool", at: [0, 0.04, 0], scale: 3.6, rotate: [-90, 0, 0], spin: 12, grow: 16, from: 0.2 }
+      - { model: "mysterria:cosmetic/fog_burst", at: [0, 1.5, 0], scale: 2, spin: 70, grow: 18, from: [0.4, 0.05, 0.4], rise: [0, -1.4, 0] }
+      - { model: "mysterria:cosmetic/fog_low", scale: [1.8, 1.4, 1.8], spin: -50, grow: 12, from: 0.3 }
+  moonrise-arrival:
+    slot: arrival
+    icon: RED_CANDLE
+    name: { en: "Moonrise Arrival", uk: "Поява: Схід Місяця" }
+    ticks: 80
+    layers:
+      - { model: "mysterria:cosmetic/moon_disc", at: [0, 2.1, -1.5], scale: 3.6, turns: true, grow: 22, from: 0.3, rise: [0, -2, 0] }
+      - { model: "mysterria:cosmetic/wing_l", at: [-0.08, 1.3, -0.2], scale: 1.27, rotate: [0, 0, -34], swing: [-8, -36, 12], turns: true, grow: 12, from: 0.1 }
+      - { model: "mysterria:cosmetic/wing_r", at: [0.08, 1.3, -0.2], scale: 1.27, rotate: [0, 0, 34], swing: [8, 36, 12], turns: true, grow: 12, from: 0.1 }
+      - { frames: ["mysterria:cosmetic/bats_wide_up", "mysterria:cosmetic/bats_wide_mid", "mysterria:cosmetic/bats_wide_down", "mysterria:cosmetic/bats_wide_mid"], frame-ticks: 3, at: [0, 2.4, 0], scale: 1.5, spin: -80, grow: 24, from: 0.2, rise: [0, -1.6, 0] }
+      - { frames: ["mysterria:cosmetic/bats_near_mid", "mysterria:cosmetic/bats_near_down", "mysterria:cosmetic/bats_near_mid", "mysterria:cosmetic/bats_near_up"], frame-ticks: 3, at: [0, 1.6, 0], scale: 2, spin: 90, grow: 24, from: 0.2, rise: [0, -1, 0] }
+      - { frames: ["mysterria:cosmetic/bats_wide_down", "mysterria:cosmetic/bats_wide_mid", "mysterria:cosmetic/bats_wide_up", "mysterria:cosmetic/bats_wide_mid"], frame-ticks: 3, at: [0, 0.8, 0], scale: 1.7, spin: -65, grow: 24, from: 0.2 }
+  geyser-arrival:
+    slot: arrival
+    icon: BLUE_CANDLE
+    name: { en: "Geyser Arrival", uk: "Поява: Гейзер" }
+    ticks: 80
+    layers:
+      - { model: "mysterria:cosmetic/sigil_tyrant", at: [0, 1.75, -1.2], scale: 3.2, turns: true, grow: 16, from: 0.2 }
+      - { model: "mysterria:cosmetic/sigil_tyrant", at: [0, 0.04, 0], scale: 3.6, rotate: [-90, 0, 0], spin: 12, grow: 16, from: 0.2 }
+      - { model: "mysterria:cosmetic/water_burst", at: [0, 1.5, 0], scale: 2, spin: 80, grow: 12, from: [0.6, 0.05, 0.6], rise: [0, -1.4, 0] }
+      - { model: "mysterria:cosmetic/spray", at: [0, 1.7, 0], scale: 2.1, spin: 40, grow: 14, from: 0.2, rise: [0, -1.5, 0] }
+  icebreaker-arrival:
+    slot: arrival
+    icon: LIGHT_BLUE_CANDLE
+    name: { en: "Icebreaker Arrival", uk: "Поява: Криголам" }
+    ticks: 80
+    layers:
+      - { model: "mysterria:cosmetic/sigil_fortune", at: [0, 1.75, -1.2], scale: 3.2, turns: true, grow: 16, from: 0.2 }
+      - { model: "mysterria:cosmetic/sigil_fortune", at: [0, 0.04, 0], scale: 3.6, rotate: [-90, 0, 0], spin: 12, grow: 16, from: 0.2 }
+      - { model: "mysterria:cosmetic/ice_burst", at: [0, 1.26, 0], scale: 1.8, grow: 6, from: [0.8, 0.02, 0.8], rise: [0, -1.24, 0] }
+      - { model: "mysterria:cosmetic/snow_drift", scale: 1.7, spin: 50, grow: 14, from: 0.3 }
+
+  gray-fog-nameplate:
+    slot: nameplate
+    icon: OAK_HANGING_SIGN
+    name: { en: "Gray Fog Nameplate", uk: "Табличка: Сірий Туман" }
+    plate: { font: "mysterria:nameplate/gray_fog", ink: "#F6F3FF" }
+  crimson-moon-nameplate:
+    slot: nameplate
+    icon: CRIMSON_HANGING_SIGN
+    name: { en: "Crimson Moon Nameplate", uk: "Табличка: Багряний Місяць" }
+    plate: { font: "mysterria:nameplate/crimson_moon", ink: "#FFF0EA" }
+  the-deep-nameplate:
+    slot: nameplate
+    icon: WARPED_HANGING_SIGN
+    name: { en: "The Deep Nameplate", uk: "Табличка: Безодня" }
+    plate: { font: "mysterria:nameplate/the_deep", ink: "#EEFCFF" }
+  long-night-nameplate:
+    slot: nameplate
+    icon: PALE_OAK_HANGING_SIGN
+    name: { en: "Long Night Nameplate", uk: "Табличка: Довга Ніч" }
+    plate: { font: "mysterria:nameplate/long_night", ink: "#FFFFFF" }
+
+  jellyfish-courier:
+    slot: courier
+    icon: PINK_DYE
+    name: { en: "Jellyfish Courier", uk: "Кур'єр - Медуза" }
+  incinerated-courier:
+    slot: courier
+    icon: BLAZE_POWDER
+    name: { en: "Incinerated Courier", uk: "Кур'єр - Спопелений" }
+
+  ghost-ship:
+    slot: ship
+    icon: PALE_OAK_BOAT
+    name: { en: "Ghost Ship", uk: "Корабель-Привид" }
+  royal-fleet:
+    slot: ship
+    icon: OAK_BOAT
+    name: { en: "Royal Fleet", uk: "Королівський Флот" }
+  crimson-sails:
+    slot: ship
+    icon: MANGROVE_BOAT
+    name: { en: "Crimson Sails", uk: "Багряні Вітрила" }
+  black-sails:
+    slot: ship
+    icon: DARK_OAK_BOAT
+    name: { en: "Black Sails", uk: "Чорні Вітрила" }
+
+  ghostfire:
+    slot: look/giant_fireball
+    icon: SOUL_CAMPFIRE
+    name: { en: "Ghostfire", uk: "Примарний Вогонь" }
+  ghostfire-for-everyone:
+    slot: look/giant_fireball
+    icon: SOUL_LANTERN
+    name: { en: "Ghostfire for Everyone", uk: "Примарний Вогонь для всіх" }
+  blood-door:
+    slot: look/travelers_door
+    icon: MANGROVE_DOOR
+    name: { en: "Blood Door", uk: "Кривава Брама" }
+  blood-door-for-everyone:
+    slot: look/travelers_door
+    icon: CRIMSON_DOOR
+    name: { en: "Blood Door for Everyone", uk: "Кривава Брама для всіх" }
+  nine-blood-moons:
+    slot: look/nine_suns
+    icon: REDSTONE
+    name: { en: "Nine Blood Moons", uk: "Дев'ять Кривавих Місяців" }
+  nine-blood-moons-for-everyone:
+    slot: look/nine_suns
+    icon: REDSTONE_BLOCK
+    name: { en: "Nine Blood Moons for Everyone", uk: "Дев'ять Кривавих Місяців для всіх" }
+  golden-rain:
+    slot: look/star_rain
+    icon: GOLD_NUGGET
+    name: { en: "Golden Rain", uk: "Золотий Дощ" }
+  golden-rain-for-everyone:
+    slot: look/star_rain
+    icon: GOLD_INGOT
+    name: { en: "Golden Rain for Everyone", uk: "Золотий Дощ для всіх" }
+
+  the-showman:
+    name: { en: "The Showman", uk: "Шоумен" }
+  raise-a-potion:
+    name: { en: "Raise a Potion", uk: "Підняти Зілля" }
+  youre-next:
+    name: { en: "You're Next", uk: "Ти Наступний" }
+  praise-the-sun:
+    name: { en: "Praise the Sun", uk: "Хвала Сонцю" }
+  meditate:
+    name: { en: "Meditate", uk: "Медитація" }
+  swear-fealty:
+    name: { en: "Swear Fealty", uk: "Присяга" }

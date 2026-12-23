@@ -47,7 +47,8 @@ public class ConfigManager {
                 requireBoolean("features.universal-token"),
                 requireBoolean("features.joinmsg-token"),
                 requireBoolean("features.last-sprint"),
-                requireBoolean("features.chat-aliases"));
+                requireBoolean("features.chat-aliases"),
+                requireBoolean("features.cosmetics"));
         chatAliases = readAliases();
         boosterSettings = new BoosterSettings(
                 requireString("coi-booster-patriarch.api-url"),

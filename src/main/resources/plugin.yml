@@ -4,7 +4,7 @@ main: net.mysterria.stuff.MysterriaStuff
 api-version: '26.4'
 authors: [ ikeepcalm ]
 description: Small Mysterria gameplay features and integrations
-softdepend: [ HMCWraps, CircleOfImagination, ZelChat, DiscordSRV ]
+softdepend: [ HMCWraps, CircleOfImagination, ZelChat, DiscordSRV, LuckPerms, packetevents, PlaceholderAPI, LibsDisguises ]
 
 commands:
   mysterriastuff:
@@ -12,6 +12,8 @@ commands:
     description: MysterriaStuff commands
     usage: /<command> help
     permission: mysterriastuff.use
+  cosmetics:
+    description: Choose which of your cosmetics to wear
 
 permissions:
   mysterriastuff.*:
@@ -28,6 +30,7 @@ permissions:
       mysterriastuff.joinmsg.admin: true
       mysterriastuff.lastsprint: true
       mysterriastuff.booster: true
+      mysterriastuff.cosmetic: true
       mysterriastuff.patriarch.bypass: true
   mysterriastuff.use:
     default: true
@@ -50,6 +53,9 @@ permissions:
   mysterriastuff.lastsprint:
     default: op
   mysterriastuff.booster:
+    default: op
+  mysterriastuff.cosmetic:
+    description: Give, take and list store cosmetics
     default: op
   mysterriastuff.patriarch.bypass:
     description: Keeps the booster Patriarch boon even alongside other boons

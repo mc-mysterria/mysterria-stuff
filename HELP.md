@@ -48,6 +48,18 @@ All commands support tab completion!
 - `reload` - Reload recipe manager
 - **Permission**: `mysterriastuff.recipe`
 
+#### `/mystuff cosmetic <give|take|list> <player> [id]`
+- Give a store cosmetic for good, take it back, or list what a player owns
+- Fails with an exception on the console, so the delivery plugin notices
+- Items are described in `cosmetics.yml`, and finished custom orders are added there too
+- **Permission**: `mysterriastuff.cosmetic`
+
+#### `/cosmetics`
+- Players choose what to wear and can hide other players' cosmetics
+
+Placeholders: `%rel_cosmetics_name%` (name over the head, framed or plain), `%rel_cosmetics_nameplate%` (its id or empty)
+and `%cosmetics_chat_name%`.
+
 ### 🛡️ Game Features
 
 #### Reinforced Elytra Blocker

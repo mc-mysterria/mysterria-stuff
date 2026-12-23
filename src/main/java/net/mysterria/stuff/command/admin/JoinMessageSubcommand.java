@@ -90,17 +90,26 @@ public class JoinMessageSubcommand extends Subcommand {
         }
         if (args.length < 3) {
             Feedback.error(sender, "Usage: /mystuff joinmsg give <player> [amount]");
+            failForConsole(sender);
             return;
         }
         Player target = onlinePlayer(sender, args[2]);
         Integer amount = amount(sender, args, 3);
         if (target == null || amount == null) {
+            failForConsole(sender);
             return;
         }
         ItemDelivery.give(target, token.create(amount));
         target.sendMessage(token.message("token-received", "amount", String.valueOf(amount)));
         Feedback.success(sender, "Gave " + target.getName() + " " + amount + " Custom Message Token(s).");
         PrettyLogger.info(sender.getName() + " gave " + target.getName() + " " + amount + " Custom Message Token(s)");
+    }
+
+    /** The delivery plugin only sees a thrown failure, any other ending counts as delivered. */
+    private void failForConsole(CommandSender sender) {
+        if (!(sender instanceof Player)) {
+            throw new IllegalArgumentException("No Custom Message Token was given");
+        }
     }
 
     private void handleAdmin(CommandSender sender, String action, String[] args) {
