@@ -1,7 +1,9 @@
 package net.mysterria.stuff.domain.joinmessage.listener;
 
 import lombok.RequiredArgsConstructor;
+import net.mysterria.stuff.domain.cosmetic.service.Concealment;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageStore;
+import net.mysterria.stuff.domain.joinmessage.service.JoinSoundService;
 import net.mysterria.stuff.util.text.AdventureUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -16,10 +18,15 @@ import org.bukkit.event.player.PlayerQuitEvent;
 public class JoinQuitMessageListener implements Listener {
 
     private final JoinMessageStore store;
+    private final JoinSoundService sounds;
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        if (Concealment.isVanished(player)) {
+            event.joinMessage(null);
+            return;
+        }
         String firstJoin = store.firstJoinMessageFor(player);
         if (!player.hasPlayedBefore() && firstJoin != null) {
             // Everyone but the newcomer: their screen is the cold open, and chat draws over it.
@@ -33,9 +40,19 @@ public class JoinQuitMessageListener implements Listener {
         event.joinMessage(message == null ? null : AdventureUtil.parsePlayerText(message));
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoinAnnounced(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        // vanish and server switches take the message away before this, and the sound must stay silent with it
+        if (event.joinMessage() != null && player.hasPlayedBefore() && !Concealment.isVanished(player)) {
+            sounds.announce(player, store.joinSoundOf(player));
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerQuit(PlayerQuitEvent event) {
-        String message = store.resolveQuitMessage(event.getPlayer());
+        Player player = event.getPlayer();
+        String message = Concealment.isVanished(player) ? null : store.resolveQuitMessage(player);
         event.quitMessage(message == null ? null : AdventureUtil.parsePlayerText(message));
     }
 }

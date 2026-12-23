@@ -54,6 +54,12 @@ All commands support tab completion!
 - Items are described in `cosmetics.yml`, and finished custom orders are added there too
 - **Permission**: `mysterriastuff.cosmetic`
 
+#### `/mystuff joinmsg`
+- `give <player> [amount]` - Custom Message Token: up to three join and quit messages that take turns, and a join sound
+- `change` - one free change every 30 days, no token, only for players who already have custom messages. **Permission**: `mysterriastuff.joinmsg.monthly`
+- `get <player>` shows the messages, the sound and the free change date; `resetfree <player>` clears that date
+- Sounds and their cooldown are in `config.yml` under `joinmsg-token`
+
 #### `/cosmetics`
 - Players choose what to wear and can hide other players' cosmetics
 

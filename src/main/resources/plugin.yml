@@ -4,7 +4,7 @@ main: net.mysterria.stuff.MysterriaStuff
 api-version: '26.4'
 authors: [ ikeepcalm ]
 description: Small Mysterria gameplay features and integrations
-softdepend: [ HMCWraps, CircleOfImagination, ZelChat, DiscordSRV, LuckPerms, packetevents, PlaceholderAPI, LibsDisguises, UnlimitedNameTags ]
+softdepend: [ HMCWraps, CircleOfImagination, ZelChat, DiscordSRV, LuckPerms, packetevents, PlaceholderAPI, LibsDisguises, UnlimitedNameTags, SuperVanish ]
 
 commands:
   mysterriastuff:
@@ -46,6 +46,9 @@ permissions:
     default: true
   mysterriastuff.joinmsg.use:
     default: true
+  mysterriastuff.joinmsg.monthly:
+    description: One free join and quit message change every 30 days for owners of the store item
+    default: false
   mysterriastuff.joinmsg.give:
     default: op
   mysterriastuff.joinmsg.admin:

@@ -3,18 +3,25 @@ package net.mysterria.stuff.config;
 import lombok.Getter;
 import net.mysterria.stuff.config.models.BoosterSettings;
 import net.mysterria.stuff.config.models.Features;
+import net.mysterria.stuff.config.models.JoinSound;
+import net.mysterria.stuff.config.models.JoinSoundSettings;
 import net.mysterria.stuff.config.models.TokenSettings;
 import net.mysterria.stuff.config.models.WrapMenuTitles;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Getter
 public class ConfigManager {
+
+    private static final String JOIN_LORE = "joinmsg-token.item-lore";
+    private static final List<String> SINGLE_MESSAGE_LORE = List.of("&7Right-click to set your own",
+            "&7join and quit messages.", "", "&7Write &6%player% &7where your name goes.");
 
     private final JavaPlugin plugin;
     private FileConfiguration config;
@@ -26,6 +33,7 @@ public class ConfigManager {
     private TokenSettings universalToken;
     private WrapMenuTitles wrapMenuTitles;
     private TokenSettings joinMessageToken;
+    private JoinSoundSettings joinSounds;
 
     public ConfigManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -37,6 +45,9 @@ public class ConfigManager {
         plugin.reloadConfig();
         config = plugin.getConfig();
         config.options().copyDefaults(true);
+        if (config.getStringList(JOIN_LORE).equals(SINGLE_MESSAGE_LORE)) {
+            config.set(JOIN_LORE, config.getDefaults().getStringList(JOIN_LORE));
+        }
         plugin.saveConfig();
 
         debugMode = requireBoolean("debug-mode");
@@ -59,6 +70,7 @@ public class ConfigManager {
                 requireString("universal-token.gui-category-title"),
                 requireString("universal-token.gui-confirm-title"));
         joinMessageToken = readToken("joinmsg-token");
+        joinSounds = new JoinSoundSettings(requireInt("joinmsg-token.sound-cooldown-minutes"), readJoinSounds());
     }
 
     public void setDebugMode(boolean enabled) {
@@ -80,6 +92,19 @@ public class ConfigManager {
             aliases.put(route, section.getStringList(route));
         }
         return aliases;
+    }
+
+    private List<JoinSound> readJoinSounds() {
+        List<JoinSound> sounds = new ArrayList<>();
+        for (Map<?, ?> raw : config.getMapList("joinmsg-token.sounds")) {
+            if (!(raw.get("id") instanceof String id) || !(raw.get("name") instanceof String name)
+                    || !(raw.get("key") instanceof String key) || !(raw.get("volume") instanceof Number volume)
+                    || !(raw.get("pitch") instanceof Number pitch)) {
+                throw invalid("joinmsg-token.sounds");
+            }
+            sounds.add(new JoinSound(id, name, key, volume.floatValue(), pitch.floatValue()));
+        }
+        return sounds;
     }
 
     private TokenSettings readToken(String path) {

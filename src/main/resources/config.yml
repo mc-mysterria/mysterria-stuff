@@ -52,10 +52,21 @@ universal-token:
 joinmsg-token:
   item-name: "&b&lCustom Message Token"
   item-lore:
-    - "&7Right-click to set your own"
-    - "&7join and quit messages."
+    - "&7Right-click to write up to three"
+    - "&7pairs of join and quit messages"
+    - "&7and pick a sound for your arrival."
     - ""
     - "&7Write &6%player% &7where your name goes."
+  sound-cooldown-minutes: 10
+  sounds:
+    - { id: bell, name: "Church bell", key: block.bell.use, volume: 0.35, pitch: 0.7 }
+    - { id: echo, name: "Echo of a bell", key: block.bell.resonate, volume: 0.35, pitch: 0.9 }
+    - { id: chimes, name: "Glass chimes", key: block.note_block.chime, volume: 0.35, pitch: 0.8 }
+    - { id: amethyst, name: "Amethyst", key: block.amethyst_block.chime, volume: 0.5, pitch: 0.8 }
+    - { id: raven, name: "Raven wings", key: entity.phantom.flap, volume: 0.35, pitch: 1.3 }
+    - { id: bats, name: "Bat wings", key: entity.bat.takeoff, volume: 0.25, pitch: 0.9 }
+    - { id: thunder, name: "Distant thunder", key: entity.lightning_bolt.thunder, volume: 0.12, pitch: 0.7 }
+    - { id: horn, name: "Distant horn", key: item.goat_horn.sound.0, volume: 0.2, pitch: 0.8 }
   messages:
     token-received: "&aYou received {amount} Custom Message Token(s)."
     no-permission: "&cYou can't use this token."
@@ -78,3 +89,15 @@ joinmsg-token:
     no-active-session: "&cYou are not setting up any messages."
     not-ready-to-confirm: "&cFinish both messages before confirming."
     write-error: "&c✗ Your messages could not be saved, so your token was returned. Please tell staff."
+    pair-header: "&b&lMessages {number} of {max}"
+    another-prompt: "&7You have {count} of {max}. Each time you join, the next one is shown, and its quit message when you leave."
+    another-use-buttons: "&cUse the buttons above, or type &f/mystuff joinmsg another&c / &ffinish&c."
+    sound-prompt: "&e&lJoin sound: &7pick one that everyone online hears when you join.\n&7Only you hear it when you press Listen. It plays once every {minutes} minutes at most."
+    sound-use-buttons: "&cUse the buttons above, or type &f/mystuff joinmsg listen&c / &fsound &cand one of: &f{sounds}, none"
+    not-ready-for-sound: "&cWrite your messages before choosing a sound."
+    change-start: "&b&lYour free monthly change\n&7It counts as used only when you confirm. Your old messages stay until then."
+    change-confirm-prompt: "&7Confirm to use your free change, or restart to rewrite them."
+    change-write-error: "&c✗ Your messages could not be saved, so your free change was not used. Please tell staff."
+    change-no-permission: "&cThe free monthly change is a Radiant perk."
+    change-needs-item: "&cYou need the Join/Quit Messages item from the store first. After that you can change them for free every 30 days."
+    change-on-cooldown: "&cYou already used your free change. The next one is available from &f{date}&c."
