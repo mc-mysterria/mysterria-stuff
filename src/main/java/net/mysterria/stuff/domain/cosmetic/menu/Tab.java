@@ -9,9 +9,9 @@ import org.bukkit.Material;
 enum Tab {
 
     AURAS(Material.PAPER, "mysterria:cosmetic/sigil_fool", Slots.AURA),
-    ARRIVALS(Material.PAPER, "mysterria:cosmetic/moon_disc", Slots.ARRIVAL),
+    ARRIVALS(Material.PAPER, "mysterria:wardrobe/arrivals", Slots.ARRIVAL),
     NAMES(Material.NAME_TAG, null, Slots.NAMEPLATE),
-    COMPANY(Material.PAPER, "mysterria:cosmetic/example_top_hat", Slots.HAT, Slots.COMPANION, Slots.COURIER),
+    COMPANY(Material.PAPER, "mysterria:wardrobe/company", Slots.HAT, Slots.COMPANION, Slots.COURIER),
     SHIPS(Material.OAK_BOAT, null, "ship"),
     LOOKS(Material.FIRE_CHARGE, null, "look/"),
     EMOTES(Material.JUKEBOX, null);
