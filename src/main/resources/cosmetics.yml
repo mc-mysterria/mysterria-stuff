@@ -12,7 +12,8 @@
 #   place   companions: [left, up, forward] of the player. flies: true keeps it in the air instead of on the ground
 #   plate   nameplates: a font made by mysterria-resources tools/cosmetics/build.py, and the colour of the name
 # How a custom hat, companion or courier is made: mysterria-resources docs/CUSTOM_COSMETICS.md
-# Ships, looks, emotes and the two couriers sold by the month are drawn by their own plugins, so here they only have a name.
+# Ships, looks, emotes and the couriers sold in the store are drawn by their own plugins, so here they only have a name.
+# A store courier also needs an entry in undead-postmans couriers.yml: undead-postmans docs/COURIERS.md
 #
 # Layer keys, in blocks, degrees and ticks (20 a second):
 #   model   the item model. frames: [a, b] shows several in turn instead, frame-ticks each
@@ -318,14 +319,10 @@ items:
       - { model: "mysterria:cosmetic/example_paper_bird_wing_l", at: [0.13, 1.45, 0], scale: 1.4, axis: z, swing: [-25, 40, 6], bob: [0.08, 30], grow: 12, from: 0.1, rise: [0, 1.5, 0] }
       - { model: "mysterria:cosmetic/example_paper_bird_wing_r", at: [-0.13, 1.45, 0], scale: 1.4, axis: z, swing: [25, -40, 6], bob: [0.08, 30], grow: 12, from: 0.1, rise: [0, 1.5, 0] }
 
-  jellyfish-courier:
+  backlund-pillar-box:
     slot: courier
-    icon: PINK_DYE
-    name: { en: "Jellyfish Courier", uk: "Кур'єр - Медуза" }
-  incinerated-courier:
-    slot: courier
-    icon: BLAZE_POWDER
-    name: { en: "Incinerated Courier", uk: "Кур'єр - Спопелений" }
+    icon: OXIDIZED_COPPER_CHEST
+    name: { en: "Backlund Pillar Box", uk: "Поштова скриня Баклунда" }
 
   ghost-ship:
     slot: ship
