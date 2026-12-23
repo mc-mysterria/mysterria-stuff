@@ -268,7 +268,11 @@ public class Showcase {
                 copy.setDescription(null);
             });
             text(entry.group().equals("names") ? LABEL_HEIGHT + 1.1 : LABEL_HEIGHT, entry.name());
-            entry.dress().accept(this);
+            try {
+                entry.dress().accept(this);
+            } catch (RuntimeException e) {
+                PrettyLogger.warn("The showcase could not dress a copy in " + entry.id() + ": " + e);
+            }
         }
 
         private void text(double height, Component text) {

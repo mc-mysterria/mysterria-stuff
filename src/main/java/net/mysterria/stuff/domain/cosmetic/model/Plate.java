@@ -58,7 +58,8 @@ public class Plate {
     }
 
     private String inked(String name) {
-        return "<" + ink + ">" + name + "</" + ink + ">";
+        // the game draws text with a shadow a little in front, which keeps the frame from covering the name
+        return "<shadow:#0000008C><" + ink + ">" + name + "</" + ink + "></shadow>";
     }
 
     private static void move(StringBuilder text, int pixels) {

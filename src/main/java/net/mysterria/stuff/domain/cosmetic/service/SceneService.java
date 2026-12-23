@@ -29,6 +29,7 @@ public class SceneService {
 
     private static final int REFRESH_TICKS = 10;
     private static final int REMOUNT_TICKS = 100;
+    private static final int PREVIEW_TICKS = 160;
     /** A courier leaves after five minutes, so a longer one was forgotten. */
     private static final int COURIER_TICKS = 20 * 60 * 10;
 
@@ -49,6 +50,8 @@ public class SceneService {
     private final Map<Scene, UUID> couriers = new HashMap<>();
     // read by the name tag and chat threads
     private final Map<UUID, Cosmetic> nameplates = new ConcurrentHashMap<>();
+    /** Until when a player sees the aura they just put on. */
+    private final Map<UUID, Integer> previews = new HashMap<>();
     private BukkitTask task;
     private int clock;
 
@@ -94,6 +97,7 @@ public class SceneService {
     }
 
     public void left(Player player) {
+        previews.remove(player.getUniqueId());
         hats.left(player);
         forget(player.getUniqueId());
         endArrival(player.getUniqueId());
@@ -110,6 +114,11 @@ public class SceneService {
         refresh();
         hats.resendAll(player);
         wake();
+    }
+
+    /** Lets the player see the aura they are about to put on for a moment. */
+    public void preview(Player player) {
+        previews.put(player.getUniqueId(), clock + PREVIEW_TICKS);
     }
 
     /** Takes everything off the player's surroundings at once; it comes back with the next refresh. */
@@ -291,7 +300,9 @@ public class SceneService {
         for (Scene scene : scenes) {
             Player owner = scene.getOwner();
             Set<Player> audience = new HashSet<>(owner.getTrackedBy());
-            audience.add(owner);
+            if (!(scene instanceof AuraScene) || wardrobe.seesOwnAura(owner) || previews.getOrDefault(owner.getUniqueId(), 0) > clock) {
+                audience.add(owner);
+            }
             for (Player viewer : audience) {
                 if (sees(viewer, owner)) {
                     near.computeIfAbsent(viewer, ignored -> new ArrayList<>()).add(scene);

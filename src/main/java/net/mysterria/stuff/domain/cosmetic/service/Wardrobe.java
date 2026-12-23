@@ -11,6 +11,7 @@ import org.bukkit.persistence.PersistentDataType;
 public class Wardrobe {
 
     private static final NamespacedKey HIDE_OTHERS = new NamespacedKey("mysterria", "cosmetic/hide_others");
+    private static final NamespacedKey SEES_OWN = new NamespacedKey("mysterria", "cosmetic/sees_own_aura");
 
     private final CosmeticCatalog catalog;
 
@@ -50,6 +51,27 @@ public class Wardrobe {
         } else {
             player.getPersistentDataContainer().remove(HIDE_OTHERS);
         }
+    }
+
+    /** An aura stands in its owner's way in first person, so they only see it when they ask to. */
+    public boolean seesOwnAura(Player player) {
+        return player.getPersistentDataContainer().has(SEES_OWN);
+    }
+
+    public void setSeesOwnAura(Player player, boolean sees) {
+        if (sees) {
+            player.getPersistentDataContainer().set(SEES_OWN, PersistentDataType.BYTE, (byte) 1);
+        } else {
+            player.getPersistentDataContainer().remove(SEES_OWN);
+        }
+    }
+
+    public void takeOffAll(Player player) {
+        catalog.all().forEach(cosmetic -> {
+            if (cosmetic.getSlot() != null) {
+                takeOff(player, cosmetic);
+            }
+        });
     }
 
     private static NamespacedKey key(String slot) {

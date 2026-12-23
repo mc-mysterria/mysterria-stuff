@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-/** /cosmetics opens the wardrobe. /cosmetics showcase [kind|off], for staff, stands copies of the player side by side. */
+/** /cosmetics opens the wardrobe, /cosmetics off takes everything off. /cosmetics showcase [kind|off], for staff, stands copies of the player side by side. */
 @RequiredArgsConstructor
 public class CosmeticsCommand implements TabExecutor {
 
@@ -27,6 +27,10 @@ public class CosmeticsCommand implements TabExecutor {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (!(sender instanceof Player player)) {
+            return true;
+        }
+        if (args.length > 0 && args[0].equalsIgnoreCase(OFF)) {
+            menu.takeOffAll(player);
             return true;
         }
         if (args.length == 0 || !args[0].equalsIgnoreCase(SHOWCASE) || !player.hasPermission(STAFF)) {
@@ -44,12 +48,10 @@ public class CosmeticsCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!sender.hasPermission(STAFF)) {
-            return List.of();
-        }
+        boolean staff = sender.hasPermission(STAFF);
         Stream<String> words = switch (args.length) {
-            case 1 -> Stream.of(SHOWCASE);
-            case 2 -> Stream.concat(showcase.choices().stream(), Stream.of(OFF));
+            case 1 -> staff ? Stream.of(OFF, SHOWCASE) : Stream.of(OFF);
+            case 2 -> !staff || !args[0].equalsIgnoreCase(SHOWCASE) ? Stream.empty() : Stream.concat(showcase.choices().stream(), Stream.of(OFF));
             default -> Stream.empty();
         };
         return words.filter(word -> word.startsWith(args[args.length - 1].toLowerCase(Locale.ROOT))).toList();
