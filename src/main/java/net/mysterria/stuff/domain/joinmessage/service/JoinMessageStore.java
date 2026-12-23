@@ -39,6 +39,7 @@ public class JoinMessageStore {
     private final Map<UUID, MessageEntry> byUuid = new HashMap<>();
     private final Map<String, MessageEntry> pendingByName = new HashMap<>();
     private final Map<UUID, Integer> shownPair = new HashMap<>();
+    private int saves;
 
     @Getter
     private String defaultJoinMessage;
@@ -52,22 +53,31 @@ public class JoinMessageStore {
         this.files = files;
         this.directory = new File(plugin.getDataFolder(), "messages");
         this.file = new File(directory, "join-quit-messages.yml");
-        load();
-    }
-
-    public void load() {
-        files.flush();
-        byUuid.clear();
-        pendingByName.clear();
-        defaultJoinMessage = null;
-        defaultQuitMessage = null;
-        firstJoinMessage = null;
-
         if (file.exists()) {
             read(YamlConfiguration.loadConfiguration(file));
         } else {
             migrateLegacyFiles();
         }
+        logLoaded();
+    }
+
+    /** Reads the file off the main thread and swaps it in on the main thread, where the answer comes too. */
+    public CompletableFuture<Void> reload() {
+        int before = saves;
+        return files.load(file).thenComposeAsync(yaml -> {
+            // a message changed meanwhile is not in what was read, so read again
+            if (saves != before) {
+                return reload();
+            }
+            byUuid.clear();
+            pendingByName.clear();
+            read(yaml);
+            logLoaded();
+            return CompletableFuture.completedFuture(null);
+        }, Bukkit.getScheduler().getMainThreadExecutor(plugin));
+    }
+
+    private void logLoaded() {
         PrettyLogger.info("Loaded " + byUuid.size() + " join/quit messages, " + pendingByName.size() + " pending a name match");
     }
 
@@ -362,6 +372,7 @@ public class JoinMessageStore {
     }
 
     private CompletableFuture<Boolean> save() {
+        saves++;
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("default.join", defaultJoinMessage);
         yaml.set("default.quit", defaultQuitMessage);

@@ -200,6 +200,18 @@ class JoinMessageStoreTest {
         assertEquals("{player} is here", store.getDefaultJoinMessage());
     }
 
+    @Test
+    void reloadKeepsAChangeMadeWhileItReads() {
+        JoinMessageStore store = open();
+        Player alice = player(ALICE, "Alice", 0);
+        CompletableFuture<Void> reload = store.reload();
+        CompletableFuture<Boolean> change = store.replaceMessages(alice, THREE, "bell", true);
+        answer(reload);
+        assertTrue(answer(change));
+        assertEquals("Alice in 0", store.resolveJoinMessage(alice));
+        assertEquals("bell", store.joinSoundOf(alice));
+    }
+
     private File blocked() {
         return new File(file.getParent().toFile(), file.getFileName() + ".tmp");
     }
