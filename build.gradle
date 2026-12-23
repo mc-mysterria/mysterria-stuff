@@ -16,6 +16,18 @@ repositories {
     maven { url = 'https://nexus.mysterria.net/repository/plugin-snapshots/' }
     maven { url = 'https://repo.pinodev.it/releases' }
     maven {
+        url = 'https://repo.codemc.io/repository/maven-releases/'
+        content { includeGroupAndSubgroups 'com.github.retrooper' }
+    }
+    maven {
+        url = 'https://repo.extendedclip.com/releases/'
+        content { includeGroup 'me.clip' }
+    }
+    maven {
+        url = 'https://mvn.lib.co.nz/public'
+        content { includeGroupAndSubgroups 'me.libraryaddict' }
+    }
+    maven {
         url = 'https://nexus.scarsz.me/content/groups/public/'
         content { includeGroup 'com.discordsrv' }
     }
@@ -28,6 +40,10 @@ dependencies {
     compileOnly 'de.skyslycer.hmcwraps:api:1.7.0'
     compileOnly 'it.pino.zelchat:zelchat-api:2.0.0-pre-27'
     compileOnly 'com.discordsrv:discordsrv:1.30.5'
+    compileOnly 'net.luckperms:api:5.5'
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
+    compileOnly('me.clip:placeholderapi:2.12.3') { transitive = false }
+    compileOnly('me.libraryaddict.disguises:libsdisguises:26.8.13') { transitive = false }
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
 }

@@ -1,0 +1,74 @@
+package net.mysterria.stuff.domain.cosmetic.model;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import org.bukkit.NamespacedKey;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.List;
+
+@Getter
+@AllArgsConstructor
+public class Layer {
+
+    private static final int STEP = 10;
+    private static final float FLAT = 0.02f;
+
+    private final List<NamespacedKey> frames;
+    private final int frameTicks;
+    private final Vector3f at;
+    private final Vector3f scale;
+    private final Vector3f rotate;
+    private final boolean turns;
+    private final float spin;
+    private final Vector3f swing;
+    private final float bobHeight;
+    private final int bobTicks;
+    private final int growTicks;
+    private final Vector3f growFrom;
+    private final Vector3f rise;
+
+    /** Ticks the client glides from the pose at {@code age} to the next one; 0 when the layer stands still by then. */
+    public int step(int age) {
+        if (age < growTicks) {
+            return growTicks - age;
+        }
+        if (swing != null) {
+            return (int) swing.z;
+        }
+        return spin != 0 || bobHeight != 0 ? STEP : 0;
+    }
+
+    public NamespacedKey frame(int age) {
+        return frames.get(age / frameTicks % frames.size());
+    }
+
+    /** The pose at {@code age}, for a display {@code mount} blocks above the feet of a body {@code size} times normal. */
+    public Transformation pose(int age, float size, float mount) {
+        float grown = growTicks == 0 ? 1 : Math.min(1f, age / (float) growTicks);
+        Vector3f place = new Vector3f(at).add(new Vector3f(rise).mul(1 - grown));
+        if (bobHeight != 0) {
+            place.y += bobHeight * (float) Math.sin(Math.TAU * age / bobTicks);
+        }
+        Quaternionf turn = new Quaternionf().rotateY((float) Math.toRadians(spin * age / 20f % 360))
+                .rotateZ((float) Math.toRadians(rotate.z)).rotateY((float) Math.toRadians(rotate.y)).rotateX((float) Math.toRadians(rotate.x));
+        if (swing != null) {
+            boolean back = age < growTicks || (age - growTicks) / (int) swing.z % 2 == 0;
+            turn.rotateY((float) Math.toRadians(back ? swing.x : swing.y));
+        }
+        Vector3f full = new Vector3f(growFrom).lerp(new Vector3f(1), grown).mul(scale).mul(size);
+        return new Transformation(place.mul(size).sub(0, mount, 0), turn, full, new Quaternionf());
+    }
+
+    /** Sunk flat into the floor: how a layer leaves. */
+    public Transformation gone(int age, float size, float mount) {
+        Transformation pose = pose(age, size, mount);
+        Vector3f flat = new Vector3f(pose.getScale());
+        flat.y = FLAT;
+        Vector3f floor = new Vector3f(pose.getTranslation());
+        floor.y = FLAT - mount;
+        return new Transformation(floor, pose.getLeftRotation(), flat, new Quaternionf());
+    }
+}
