@@ -35,8 +35,12 @@ public class LastSprintJoinListener implements Listener {
             return;
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline() && !service.hasReceivedKit(player.getUniqueId()) && service.giveKit(player)) {
-                welcome(player);
+            if (player.isOnline() && !service.hasReceivedKit(player.getUniqueId())) {
+                service.giveKit(player).thenAccept(given -> {
+                    if (given) {
+                        welcome(player);
+                    }
+                });
             }
         }, 20L);
     }
