@@ -1,6 +1,7 @@
 package net.mysterria.stuff.domain.cosmetic.service;
 
 import lombok.Getter;
+import net.mysterria.stuff.domain.cosmetic.model.Effect;
 import net.mysterria.stuff.domain.cosmetic.model.Layer;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -40,6 +41,8 @@ class Scene {
     protected int age;
     private boolean moving;
     private int leaveAt;
+    private List<Effect> effects = List.of();
+    private boolean sound;
 
     /**
      * @param facing every layer turns with the scene, not just those with turns: true
@@ -79,6 +82,13 @@ class Scene {
                 || owner != null && owner.getWorld() != base.getWorld();
     }
 
+    /** The sounds and particles that go with it. */
+    Scene with(List<Effect> effects, boolean sound) {
+        this.effects = effects;
+        this.sound = sound;
+        return this;
+    }
+
     void leave() {
         leaveAt = Math.min(leaveAt, age + 1);
     }
@@ -89,14 +99,22 @@ class Scene {
 
     final void tick() {
         age++;
-        if (age >= leaveAt) {
-            if (age == leaveAt) {
-                each((layer, i) -> glide(i, layer.gone(age, size, mount), LEAVE_TICKS));
-            }
-            return;
+        effects.forEach(effect -> effect.play(age, base, viewers, sound));
+        boolean leaving = age >= leaveAt;
+        if (age == leaveAt) {
+            each((layer, i) -> {
+                if (!layer.isKeyed()) {
+                    glide(i, layer.gone(age, size, mount), LEAVE_TICKS);
+                }
+            });
         }
-        follow();
+        if (!leaving) {
+            follow();
+        }
         each((layer, i) -> {
+            if (leaving && !layer.isKeyed()) {
+                return;
+            }
             if (layer.getFrames().size() > 1 && age % layer.getFrameTicks() == 0) {
                 displays.get(i).setItemStack(stack(layer.frame(age)));
             }

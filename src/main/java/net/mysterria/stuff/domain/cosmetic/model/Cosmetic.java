@@ -24,6 +24,7 @@ public class Cosmetic {
     private final String picture;
     private final int ticks;
     private final List<Layer> layers;
+    private final List<Effect> effects;
     private final Plate plate;
     /** Hats: the item model, and how many pixels it stands over the head. */
     private final NamespacedKey model;

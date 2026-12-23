@@ -42,11 +42,12 @@ public class Plate {
         }
         frame.append(RIGHT).append(BACK);
         move(frame, crestAt - total);
-        frame.append(CREST).append(BACK);
-        move(frame, nameAt - crestAt - CREST_WIDTH);
+        String under = piece(frame);
+        StringBuilder toName = new StringBuilder().append(BACK);
+        move(toName, nameAt - crestAt - CREST_WIDTH);
         StringBuilder rest = new StringBuilder();
         move(rest, total - nameAt - width - 1);
-        return piece(frame) + inked(name) + piece(rest);
+        return under + forward("<white><font:" + font + ">" + CREST + "</font></white>") + piece(toName) + inked(name) + piece(rest);
     }
 
     public String inChat(String name) {
@@ -58,8 +59,15 @@ public class Plate {
     }
 
     private String inked(String name) {
-        // the game draws text with a shadow a little in front, which keeps the frame from covering the name
-        return "<shadow:#0000008C><" + ink + ">" + name + "</" + ink + "></shadow>";
+        return forward("<" + ink + ">" + name + "</" + ink + ">");
+    }
+
+    /**
+     * The game draws text that has a shadow a little in front of text that has none. Without this the frame, the crest on
+     * it and the name lie in one plane and flicker through each other. The shadow itself is too faint to be drawn.
+     */
+    private static String forward(String text) {
+        return "<shadow:#00000001>" + text + "</shadow>";
     }
 
     private static void move(StringBuilder text, int pixels) {

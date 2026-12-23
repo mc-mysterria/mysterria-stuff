@@ -59,6 +59,7 @@ public class Showcase {
     private static final int MOST_TICKS = 20 * 60 * 15;
     private static final int REFRESH_TICKS = 10;
     private static final int PAUSE_TICKS = 30;
+    private static final int RIG_OFF_TICKS = 5;
     private static final double LEFT_BEHIND = 80;
     private static final double FLOOR_ABOVE = 3;
     private static final double FLOOR_BELOW = 8;
@@ -290,7 +291,7 @@ public class Showcase {
             if (scene != null) {
                 scene.remove();
             }
-            scene = new Scene(plugin, null, cosmetic.getLayers(), base, 0, 1, facing, ticks, catalog.getRange());
+            scene = new Scene(plugin, null, cosmetic.getLayers(), base, 0, 1, facing, ticks, catalog.getRange()).with(cosmetic.getEffects(), false);
             scene.show(audience());
         }
 
@@ -320,7 +321,12 @@ public class Showcase {
                 end.run();
             }
             texts.forEach(Entity::remove);
-            body.remove();
+            if (end == null || !plugin.isEnabled()) {
+                body.remove();
+                return;
+            }
+            // Model Engine shows the body again a moment after its rig is off. One removed before that stays on the viewer's screen
+            Bukkit.getScheduler().runTaskLater(plugin, body::remove, RIG_OFF_TICKS);
         }
     }
 }

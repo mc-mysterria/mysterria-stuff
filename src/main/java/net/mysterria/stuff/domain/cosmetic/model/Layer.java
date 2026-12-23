@@ -35,9 +35,18 @@ public class Layer {
     private final boolean whileMoving;
     /** Left out while the player shows a hat. */
     private final boolean onHead;
+    /** Moves through these and nothing else, or empty. Ends the way its last one says. */
+    private final List<Key> keys;
+
+    public boolean isKeyed() {
+        return !keys.isEmpty();
+    }
 
     /** Ticks the client glides from the pose at {@code age} to the next one; 0 when the layer stands still by then. */
     public int step(int age, boolean moving) {
+        if (isKeyed()) {
+            return keys.stream().mapToInt(Key::tick).filter(tick -> tick > age).findFirst().orElse(age) - age;
+        }
         if (age < growTicks) {
             return growTicks - age;
         }
@@ -56,6 +65,9 @@ public class Layer {
 
     /** The pose at {@code age}, for a display {@code mount} blocks above the feet of a body {@code size} times normal. */
     public Transformation pose(int age, float size, float mount, boolean moving) {
+        if (isKeyed()) {
+            return keyed(age, size, mount);
+        }
         boolean still = whileMoving && !moving;
         float grown = growTicks == 0 ? 1 : Math.min(1f, age / (float) growTicks);
         Vector3f place = new Vector3f(at).add(new Vector3f(rise).mul(1 - grown));
@@ -75,6 +87,26 @@ public class Layer {
         }
         Vector3f full = new Vector3f(growFrom).lerp(new Vector3f(1), grown).mul(scale).mul(size);
         return new Transformation(place.mul(size).sub(0, mount, 0), turn, full, new Quaternionf());
+    }
+
+    private Transformation keyed(int age, float size, float mount) {
+        Key before = keys.getFirst();
+        Key after = before;
+        for (Key key : keys) {
+            after = key;
+            if (key.tick() >= age) {
+                break;
+            }
+            before = key;
+        }
+        float way = after.tick() == before.tick() ? 1 : Math.clamp((age - before.tick()) / (float) (after.tick() - before.tick()), 0f, 1f);
+        return new Transformation(new Vector3f(before.at()).lerp(after.at(), way).mul(size).sub(0, mount, 0),
+                turn(before.rotate()).slerp(turn(after.rotate()), way),
+                new Vector3f(before.scale()).lerp(after.scale(), way).mul(size), new Quaternionf());
+    }
+
+    private static Quaternionf turn(Vector3f degrees) {
+        return new Quaternionf().rotateZ((float) Math.toRadians(degrees.z)).rotateY((float) Math.toRadians(degrees.y)).rotateX((float) Math.toRadians(degrees.x));
     }
 
     /** Sunk flat into the floor: how a layer leaves. */

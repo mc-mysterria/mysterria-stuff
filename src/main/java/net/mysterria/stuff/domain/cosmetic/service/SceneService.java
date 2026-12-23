@@ -135,7 +135,7 @@ public class SceneService {
         place.setYaw(player.getBodyYaw());
         place.setPitch(0);
         arrivals.put(player.getUniqueId(), new Scene(plugin, player, arrival.getLayers(), place, 0, AuraScene.scale(player), false,
-                arrival.getTicks(), catalog.getRange()));
+                arrival.getTicks(), catalog.getRange()).with(arrival.getEffects(), true));
         refresh();
         wake();
     }
