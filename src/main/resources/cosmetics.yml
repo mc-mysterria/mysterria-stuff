@@ -51,6 +51,8 @@ messages:
     none: "<gray>You don't own any cosmetics yet. You can find them at <aqua>mysterria.net</aqua>."
     others-shown: "Other players' cosmetics are shown"
     others-hidden: "Other players' cosmetics are hidden"
+    own-hidden: "Only others see your aura"
+    own-shown: "You see your own aura"
     chronicle: "<gray>You are wearing an aura from your Chronicle. Take it off in <aqua>/chronicle</aqua> to show this one."
   uk:
     take-off: "Зняти"
@@ -65,6 +67,8 @@ messages:
     none: "<gray>У тебе ще немає косметики. Її можна знайти на <aqua>mysterria.net</aqua>."
     others-shown: "Косметику інших гравців видно"
     others-hidden: "Косметику інших гравців приховано"
+    own-hidden: "Твою ауру бачать лише інші"
+    own-shown: "Ти бачиш свою ауру"
     chronicle: "<gray>На тобі аура з Хроніки. Зніми її в <aqua>/chronicle</aqua>, щоб було видно цю."
 
 items:

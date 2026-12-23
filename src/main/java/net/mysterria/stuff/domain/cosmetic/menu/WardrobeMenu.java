@@ -1,7 +1,5 @@
 package net.mysterria.stuff.domain.cosmetic.menu;
 
-import dev.triumphteam.gui.guis.Gui;
-import dev.triumphteam.gui.guis.GuiItem;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.key.Key;
@@ -36,6 +34,7 @@ public class WardrobeMenu {
     private static final int PAGE = 4 * COLUMNS;
     private static final int LAST_ROW = 5;
     private static final int OTHERS = 8;
+    private static final int OWN = 7;
     private static final int TAKE_OFF = 3;
     /** The buttons are drawn in the window, their items only take the click. */
     private static final String UNSEEN = "minecraft:air";
@@ -70,28 +69,42 @@ public class WardrobeMenu {
         return true;
     }
 
+    public void takeOffAll(Player player) {
+        wardrobe.takeOffAll(player);
+        scenes.update(player);
+    }
+
     private void open(Player player, Tab tab, int page) {
         lastTab.put(player.getUniqueId(), tab);
         List<Tab> tabs = tabs(player);
         List<Cosmetic> owned = owned(player, tab);
         List<Cosmetic> shown = owned.subList(page * PAGE, Math.min(owned.size(), (page + 1) * PAGE));
         MenuArt art = new MenuArt();
-        Map<Integer, GuiItem> items = new HashMap<>();
+        Window window = new Window();
         for (int i = 0; i < tabs.size(); i++) {
             Tab other = tabs.get(i);
             if (other == tab) {
                 art.openTab(i);
             }
             ItemStack icon = icon(other.getIcon(), other.getModel(), catalog.message(player, other.key()));
-            items.put(i, new GuiItem(icon, event -> turnTo(player, other, 0)));
+            window.put(i, icon, () -> turnTo(player, other, 0));
         }
         boolean hidden = wardrobe.hidesOthers(player);
-        items.put(OTHERS, new GuiItem(icon(hidden ? Material.ENDER_PEARL : Material.ENDER_EYE, null,
-                catalog.message(player, hidden ? "others-hidden" : "others-shown")), event -> {
+        window.put(OTHERS, icon(hidden ? Material.ENDER_PEARL : Material.ENDER_EYE, null,
+                catalog.message(player, hidden ? "others-hidden" : "others-shown")), () -> {
             wardrobe.setHidesOthers(player, !hidden);
             scenes.update(player);
             turnTo(player, tab, page);
-        }));
+        });
+        if (tab == Tab.AURAS) {
+            boolean own = wardrobe.seesOwnAura(player);
+            window.put(OWN, icon(own ? Material.PLAYER_HEAD : Material.SKELETON_SKULL, null,
+                    catalog.message(player, own ? "own-shown" : "own-hidden")), () -> {
+                wardrobe.setSeesOwnAura(player, !own);
+                scenes.update(player);
+                turnTo(player, tab, page);
+            });
+        }
         List<Cosmetic> worn = new ArrayList<>();
         for (int i = 0; i < shown.size(); i++) {
             Cosmetic cosmetic = shown.get(i);
@@ -101,7 +114,7 @@ public class WardrobeMenu {
                 art.worn(row, column);
                 worn.add(cosmetic);
             }
-            items.put((row + 1) * 9 + column, new GuiItem(picture(player, cosmetic), event -> {
+            window.put((row + 1) * 9 + column, picture(player, cosmetic), () -> {
                 if (cosmetic.getSlot() == null) {
                     player.closeInventory();
                     use(player, cosmetic.getId());
@@ -109,30 +122,28 @@ public class WardrobeMenu {
                 }
                 use(player, cosmetic.getId());
                 turnTo(player, tab, page);
-            }));
+            });
         }
         if (!worn.isEmpty()) {
             art.takeOff(TAKE_OFF);
-            GuiItem button = new GuiItem(icon(Material.PAPER, UNSEEN, catalog.message(player, "take-off")), event -> {
-                worn.forEach(cosmetic -> wardrobe.takeOff(player, cosmetic));
-                scenes.update(player);
-                turnTo(player, tab, page);
-            });
+            ItemStack button = icon(Material.PAPER, UNSEEN, catalog.message(player, "take-off"));
             for (int i = 0; i < 3; i++) {
-                items.put(LAST_ROW * 9 + TAKE_OFF + i, button);
+                window.put(LAST_ROW * 9 + TAKE_OFF + i, button, () -> {
+                    worn.forEach(cosmetic -> wardrobe.takeOff(player, cosmetic));
+                    scenes.update(player);
+                    turnTo(player, tab, page);
+                });
             }
         }
         if (page > 0) {
             art.previous(1);
-            items.put(LAST_ROW * 9 + 1, new GuiItem(icon(Material.PAPER, UNSEEN, Component.text("←")), event -> turnTo(player, tab, page - 1)));
+            window.put(LAST_ROW * 9 + 1, icon(Material.PAPER, UNSEEN, Component.text("←")), () -> turnTo(player, tab, page - 1));
         }
         if (owned.size() > (page + 1) * PAGE) {
             art.next(COLUMNS);
-            items.put(LAST_ROW * 9 + COLUMNS, new GuiItem(icon(Material.PAPER, UNSEEN, Component.text("→")), event -> turnTo(player, tab, page + 1)));
+            window.put(LAST_ROW * 9 + COLUMNS, icon(Material.PAPER, UNSEEN, Component.text("→")), () -> turnTo(player, tab, page + 1));
         }
-        Gui gui = Gui.gui().title(art.title(catalog.message(player, tab.key()))).rows(ROWS).disableAllInteractions().create();
-        items.forEach(gui::setItem);
-        gui.open(player);
+        window.open(player, ROWS, art.title(catalog.message(player, tab.key())));
     }
 
     private void turnTo(Player player, Tab tab, int page) {
@@ -145,6 +156,7 @@ public class WardrobeMenu {
             wardrobe.takeOff(player, cosmetic);
         } else {
             wardrobe.wear(player, cosmetic);
+            scenes.preview(player);
             if (Slots.AURA.equals(cosmetic.getSlot()) && chronicle.isWorn(player)) {
                 player.sendMessage(catalog.message(player, "chronicle"));
             }

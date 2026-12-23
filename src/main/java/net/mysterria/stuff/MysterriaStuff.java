@@ -20,6 +20,7 @@ import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
 import net.mysterria.stuff.domain.chat.service.ChatShortcutService;
 import net.mysterria.stuff.domain.cosmetic.listener.CosmeticListener;
 import net.mysterria.stuff.domain.cosmetic.listener.ShowcaseListener;
+import net.mysterria.stuff.domain.cosmetic.listener.WindowListener;
 import net.mysterria.stuff.domain.cosmetic.menu.WardrobeMenu;
 import net.mysterria.stuff.domain.cosmetic.papi.CosmeticsExpansion;
 import net.mysterria.stuff.domain.cosmetic.service.ArrivalService;
@@ -209,7 +210,7 @@ public class MysterriaStuff extends JavaPlugin {
         subcommands.add(new CosmeticSubcommand(cosmetics, new CosmeticOwnership(LuckPermsProvider.get(), cosmetics), wardrobe, scenes));
         WardrobeMenu menu = new WardrobeMenu(cosmetics, wardrobe, scenes, chronicle);
         showcase = new Showcase(this, cosmetics);
-        register(new ShowcaseListener(showcase, menu));
+        register(new ShowcaseListener(showcase, menu), new WindowListener(this));
         CosmeticsCommand command = new CosmeticsCommand(menu, showcase);
         getCommand("cosmetics").setExecutor(command);
         getCommand("cosmetics").setTabCompleter(command);
