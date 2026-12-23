@@ -14,12 +14,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Plays the arrival once, when the player's packs are in and the server switch has uncovered their screen. */
+/** Plays the arrival once: as a server switch lets the player appear, or on a direct join when their packs are in. */
 @RequiredArgsConstructor
 public class ArrivalService {
 
-    private static final int CHECK_TICKS = 10;
-    private static final int SETTLE_TICKS = 40;
+    private static final int CHECK_TICKS = 1;
+    private static final int SETTLE_TICKS = 20;
     private static final int NO_PACK_TICKS = 100;
     private static final int GIVE_UP_TICKS = 1200;
 
@@ -52,19 +52,21 @@ public class ArrivalService {
     private class Wait {
         private final Player player;
         private final BukkitTask task;
+        /** A server switch keeps the player in spectator until its screen opens. Their client already has the packs. */
+        private final boolean switched;
         private int waited;
         private int quiet;
 
         private Wait(Player player) {
             this.player = player;
+            switched = player.getGameMode() == GameMode.SPECTATOR;
             task = Bukkit.getScheduler().runTaskTimer(plugin, this::check, CHECK_TICKS, CHECK_TICKS);
         }
 
         private void check() {
             waited += CHECK_TICKS;
             quiet += CHECK_TICKS;
-            // a server switch keeps the player in spectator until its screen opens
-            if (player.getGameMode() == GameMode.SPECTATOR || !packsLoaded() || quiet < SETTLE_TICKS) {
+            if (player.getGameMode() == GameMode.SPECTATOR || !switched && (!packsLoaded() || quiet < SETTLE_TICKS)) {
                 if (waited >= GIVE_UP_TICKS) {
                     left(player);
                 }
