@@ -3,6 +3,8 @@ package net.mysterria.stuff.domain.cosmetic.model;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -21,6 +23,12 @@ public class Cosmetic {
     private final int ticks;
     private final List<Layer> layers;
     private final Plate plate;
+    /** Hats: the item model, and how many pixels it stands over the head. */
+    private final NamespacedKey model;
+    private final int height;
+    /** Companions: left, up and forward of the player. */
+    private final Vector3f place;
+    private final boolean flies;
 
     public String permission() {
         return PERMISSION + id;

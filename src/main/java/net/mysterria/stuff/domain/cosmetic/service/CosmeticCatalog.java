@@ -25,12 +25,15 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class CosmeticCatalog {
 
     private static final String FILE = "cosmetics.yml";
     private static final String ID = "[a-z0-9]+(-[a-z0-9]+)*";
     private static final int DEFAULT_TICKS = 80;
+    private static final List<Double> DEFAULT_PLACE = List.of(1.1, 0.0, -0.6);
+    private static final Set<String> LAYERED = Set.of(Slots.AURA, Slots.ARRIVAL, Slots.COMPANION);
     private static final int DEFAULT_FRAME_TICKS = 3;
 
     private final JavaPlugin plugin;
@@ -40,6 +43,8 @@ public class CosmeticCatalog {
     private int range;
     @Getter
     private int perViewer;
+    @Getter
+    private int companionsPerViewer;
     @Getter
     private String plainName;
 
@@ -71,6 +76,7 @@ public class CosmeticCatalog {
         messages = yaml.getConfigurationSection("messages");
         range = yaml.getInt("limits.range");
         perViewer = yaml.getInt("limits.per-viewer");
+        companionsPerViewer = yaml.getInt("limits.companions-per-viewer");
         plainName = yaml.getString("nameplate.plain");
         saveNewDefaults(yaml, file);
     }
@@ -124,10 +130,12 @@ public class CosmeticCatalog {
             layers.add(layer(id, layer));
         }
         Plate plate = item.isSet("plate.font") ? new Plate(item.getString("plate.font"), item.getString("plate.ink", "white")) : null;
-        if (Slots.NAMEPLATE.equals(slot) ? plate == null : (Slots.AURA.equals(slot) || Slots.ARRIVAL.equals(slot)) && layers.isEmpty()) {
+        NamespacedKey model = item.isSet("model") ? NamespacedKey.fromString(item.getString("model")) : null;
+        if (Slots.NAMEPLATE.equals(slot) && plate == null || Slots.HAT.equals(slot) && model == null || slot != null && LAYERED.contains(slot) && layers.isEmpty()) {
             throw invalid(id, "nothing to draw");
         }
-        return new Cosmetic(id, slot, english, item.getString("name.uk", english), icon, item.getInt("ticks", DEFAULT_TICKS), layers, plate);
+        return new Cosmetic(id, slot, english, item.getString("name.uk", english), icon, item.getInt("ticks", DEFAULT_TICKS),
+                layers, plate, model, item.getInt("height"), vector(id, Map.of("place", item.getList("place", DEFAULT_PLACE)), "place", 0), item.getBoolean("flies"));
     }
 
     private Layer layer(String id, Map<?, ?> layer) {
@@ -146,9 +154,14 @@ public class CosmeticCatalog {
         if (frameTicks < 1 || bobTicks < 1 || swing != null && swing.z < 1) {
             throw invalid(id, "a time in ticks must be at least 1");
         }
+        String axis = layer.containsKey("axis") ? String.valueOf(layer.get("axis")) : "y";
+        if (!axis.matches("[xyz]")) {
+            throw invalid(id, "axis is x, y or z");
+        }
         return new Layer(frames, frameTicks, vector(id, layer, "at", 0), vector(id, layer, "scale", 1), vector(id, layer, "rotate", 0),
                 Boolean.TRUE.equals(layer.get("turns")), number(id, layer.get("spin"), 0), swing, number(id, bob.get(0), 0), bobTicks,
-                (int) number(id, layer.get("grow"), 0), vector(id, layer, "from", 1), vector(id, layer, "rise", 0));
+                (int) number(id, layer.get("grow"), 0), vector(id, layer, "from", 1), vector(id, layer, "rise", 0), axis.charAt(0),
+                Boolean.TRUE.equals(layer.get("while-moving")), Boolean.TRUE.equals(layer.get("on-head")));
     }
 
     private Vector3f vector(String id, Map<?, ?> layer, String key, float missing) {
