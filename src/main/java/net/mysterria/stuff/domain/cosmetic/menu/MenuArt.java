@@ -20,11 +20,11 @@ class MenuArt {
     private static final char BACK = '\ue100';
     private static final char FORWARD = '\ue110';
     private static final int WINDOW_WIDTH = 190;
-    private static final int MARK_WIDTH = 20;
-    private static final int WIDE_BUTTON = 56;
+    private static final int MARK_WIDTH = 18;
+    private static final int WIDE_BUTTON = 54;
     /** From the title's place to the window's left edge, and to the left edge of a mark on the first column. */
     private static final int TO_WINDOW = -15;
-    private static final int TO_FIRST_MARK = -2;
+    private static final int TO_FIRST_MARK = -1;
     private static final int SLOT = 18;
 
     private final StringBuilder pictures = new StringBuilder();
