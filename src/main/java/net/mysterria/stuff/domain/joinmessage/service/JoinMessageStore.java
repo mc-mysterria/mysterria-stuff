@@ -5,6 +5,7 @@ import net.mysterria.stuff.domain.joinmessage.model.LegacyMessages;
 import net.mysterria.stuff.domain.joinmessage.model.MessageEntry;
 import net.mysterria.stuff.domain.joinmessage.model.MessagePair;
 import net.mysterria.stuff.domain.joinmessage.model.source.SetResult;
+import net.mysterria.stuff.util.file.FileQueue;
 import net.mysterria.stuff.util.log.PrettyLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -12,12 +13,9 @@ import org.bukkit.Statistic;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -25,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 public class JoinMessageStore {
@@ -32,6 +31,8 @@ public class JoinMessageStore {
     public static final String PLACEHOLDER = "%player%";
     private static final String STORED_PLACEHOLDER = "{player}";
 
+    private final Plugin plugin;
+    private final FileQueue files;
     private final File directory;
     private final File file;
     private final LegacyJoinMessageImporter importer = new LegacyJoinMessageImporter();
@@ -46,13 +47,16 @@ public class JoinMessageStore {
     @Getter
     private String firstJoinMessage;
 
-    public JoinMessageStore(File dataFolder) {
-        this.directory = new File(dataFolder, "messages");
+    public JoinMessageStore(Plugin plugin, FileQueue files) {
+        this.plugin = plugin;
+        this.files = files;
+        this.directory = new File(plugin.getDataFolder(), "messages");
         this.file = new File(directory, "join-quit-messages.yml");
         load();
     }
 
     public void load() {
+        files.flush();
         byUuid.clear();
         pendingByName.clear();
         defaultJoinMessage = null;
@@ -87,66 +91,76 @@ public class JoinMessageStore {
         return entry == null ? null : entry.getSound();
     }
 
-    public boolean replaceMessages(Player player, List<MessagePair> pairs, String sound, boolean freeChange) {
+    /** The answer comes on the main thread, once the file is written. */
+    public CompletableFuture<Boolean> replaceMessages(Player player, List<MessagePair> pairs, String sound, boolean freeChange) {
         UUID uuid = player.getUniqueId();
-        MessageEntry previous = resolveEntry(player);
+        MessageEntry stored = resolveEntry(player);
+        MessageEntry previous = stored != null ? stored : new MessageEntry(uuid, player.getName(), null, null);
         MessageEntry entry = new MessageEntry(uuid, player.getName(), null, null);
         entry.setPairs(pairs.stream()
                 .map(pair -> new MessagePair(clean(pair.getJoin()), clean(pair.getQuit())))
                 .collect(Collectors.toCollection(ArrayList::new)));
         entry.setSound(sound);
-        if (freeChange) {
-            entry.setLastFreeChange(System.currentTimeMillis());
-        } else if (previous != null) {
-            entry.setLastFreeChange(previous.getLastFreeChange());
-        }
+        long lastFreeChange = freeChange ? System.currentTimeMillis() : previous.getLastFreeChange();
+        entry.setLastFreeChange(lastFreeChange);
         byUuid.put(uuid, entry);
-        if (save()) {
-            return true;
-        }
-        if (previous == null) {
-            byUuid.remove(uuid);
-        } else {
-            byUuid.put(uuid, previous);
-        }
-        return false;
+        List<Map<String, Object>> written = writePairs(entry);
+        return saved().thenApply(saved -> {
+            if (!saved) {
+                // into the same entry: a newer change that fails as well goes back to this one
+                if (writePairs(entry).equals(written)) {
+                    entry.setPairs(previous.getPairs());
+                    entry.setSound(previous.getSound());
+                }
+                // a newer change took over the date of this one
+                for (MessageEntry dated : List.of(entry, byUuid.getOrDefault(uuid, entry))) {
+                    if (dated.getLastFreeChange() == lastFreeChange) {
+                        dated.setLastFreeChange(previous.getLastFreeChange());
+                    }
+                }
+                if (entry.isEmpty()) {
+                    byUuid.remove(uuid, entry);
+                }
+                // somebody else's save may have written the failed change meanwhile
+                save();
+            }
+            return saved;
+        });
     }
 
-    public boolean resetFreeChange(MessageEntry entry) {
+    public CompletableFuture<Boolean> resetFreeChange(MessageEntry entry) {
         entry.setLastFreeChange(0);
-        return save();
+        return saved();
     }
 
-    public SetResult setPlayerMessages(OfflinePlayer target, String join, String quit) {
+    /** The answer comes on the main thread, once the file is written. */
+    public CompletableFuture<SetResult> setPlayerMessages(OfflinePlayer target, String join, String quit) {
         SetResult invalid = validate(join, quit);
         if (invalid != null) {
-            return invalid;
+            return CompletableFuture.completedFuture(invalid);
         }
-        MessageEntry entry = byUuid.computeIfAbsent(target.getUniqueId(), uuid -> new MessageEntry(uuid, uuid.toString(), null, null));
-        if (target.getName() != null) {
-            entry.setName(target.getName());
-        }
+        MessageEntry entry = byUuid.computeIfAbsent(target.getUniqueId(), uuid -> new MessageEntry(uuid, nameOf(target), null, null));
         pendingByName.remove(nameKey(entry.getName()));
         apply(entry, join, quit);
-        return save() ? SetResult.OK : SetResult.WRITE_ERROR;
+        return saved().thenApply(saved -> saved ? SetResult.OK : SetResult.WRITE_ERROR);
     }
 
-    public SetResult setPendingMessages(String name, String join, String quit) {
+    public CompletableFuture<SetResult> setPendingMessages(String name, String join, String quit) {
         SetResult invalid = validate(join, quit);
         if (invalid != null) {
-            return invalid;
+            return CompletableFuture.completedFuture(invalid);
         }
         MessageEntry entry = pendingByName.computeIfAbsent(nameKey(name), key -> new MessageEntry(null, name, null, null));
         entry.setName(name);
         apply(entry, join, quit);
-        return save() ? SetResult.OK : SetResult.WRITE_ERROR;
+        return saved().thenApply(saved -> saved ? SetResult.OK : SetResult.WRITE_ERROR);
     }
 
     public boolean removeMessages(OfflinePlayer target, String name, boolean join, boolean quit) {
         boolean changed = false;
         if (target != null) {
+            name = nameOf(target);
             changed = clear(byUuid, target.getUniqueId(), join, quit);
-            name = target.getName();
         }
         if (name != null) {
             changed |= clear(pendingByName, nameKey(name), join, quit);
@@ -171,19 +185,19 @@ public class JoinMessageStore {
         return all;
     }
 
-    public boolean setDefaultJoinMessage(String message) {
+    public CompletableFuture<Boolean> setDefaultJoinMessage(String message) {
         defaultJoinMessage = toStored(message);
-        return save();
+        return saved();
     }
 
-    public boolean setDefaultQuitMessage(String message) {
+    public CompletableFuture<Boolean> setDefaultQuitMessage(String message) {
         defaultQuitMessage = toStored(message);
-        return save();
+        return saved();
     }
 
-    public boolean setFirstJoinMessage(String message) {
+    public CompletableFuture<Boolean> setFirstJoinMessage(String message) {
         firstJoinMessage = toStored(message);
-        return save();
+        return saved();
     }
 
     public String firstJoinMessageFor(Player player) {
@@ -317,7 +331,7 @@ public class JoinMessageStore {
         raw.put("name", entry.getName());
         raw.putAll(writePair(entry.first()));
         if (entry.getPairs().size() > 1) {
-            raw.put("extra", entry.getPairs().stream().skip(1).map(this::writePair).toList());
+            raw.put("extra", writePairs(entry).stream().skip(1).toList());
         }
         if (entry.getSound() != null) {
             raw.put("sound", entry.getSound());
@@ -326,6 +340,10 @@ public class JoinMessageStore {
             raw.put("last-free-change", entry.getLastFreeChange());
         }
         return raw;
+    }
+
+    private List<Map<String, Object>> writePairs(MessageEntry entry) {
+        return entry.getPairs().stream().map(this::writePair).toList();
     }
 
     private Map<String, Object> writePair(MessagePair pair) {
@@ -339,7 +357,11 @@ public class JoinMessageStore {
         return raw;
     }
 
-    private boolean save() {
+    private CompletableFuture<Boolean> saved() {
+        return save().thenApplyAsync(saved -> saved, Bukkit.getScheduler().getMainThreadExecutor(plugin));
+    }
+
+    private CompletableFuture<Boolean> save() {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("default.join", defaultJoinMessage);
         yaml.set("default.quit", defaultQuitMessage);
@@ -350,27 +372,7 @@ public class JoinMessageStore {
         if (!pendingByName.isEmpty()) {
             yaml.set("pending", pendingByName.values().stream().map(this::writeEntry).toList());
         }
-        return write(yaml);
-    }
-
-    private boolean write(YamlConfiguration yaml) {
-        File temp = new File(directory, file.getName() + ".tmp");
-        try {
-            Files.createDirectories(directory.toPath());
-            yaml.save(temp);
-            if (file.exists()) {
-                Files.copy(file.toPath(), new File(directory, file.getName() + ".bak").toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-            try {
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-            return true;
-        } catch (IOException e) {
-            PrettyLogger.error("Could not save join/quit messages: " + e.getMessage());
-            return false;
-        }
+        return files.save(file, yaml);
     }
 
     private void migrateLegacyFiles() {
@@ -388,7 +390,7 @@ public class JoinMessageStore {
             pendingByName.put(nameKey(name), new MessageEntry(null, name,
                     legacy.getJoinByName().get(name), legacy.getQuitByName().get(name)));
         }
-        save();
+        save().join();
         markMigrated(join);
         markMigrated(quit);
         PrettyLogger.info("Migrated " + legacy.names().size() + " legacy join/quit messages; .rs files renamed to .rs.migrated");
@@ -398,6 +400,16 @@ public class JoinMessageStore {
         if (legacyFile.exists() && !legacyFile.renameTo(new File(directory, legacyFile.getName() + ".migrated"))) {
             PrettyLogger.warn("Could not rename " + legacyFile.getName() + " after migration");
         }
+    }
+
+    /** The name of an offline player nobody has stored yet comes from their player file, so it is asked for last. */
+    private String nameOf(OfflinePlayer target) {
+        MessageEntry known = byUuid.get(target.getUniqueId());
+        if (known != null) {
+            return known.getName();
+        }
+        String name = target.getName();
+        return name != null ? name : target.getUniqueId().toString();
     }
 
     private MessageEntry findByName(String name) {

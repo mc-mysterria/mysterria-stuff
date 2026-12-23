@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 @RequiredArgsConstructor
 public class JoinMessageSubcommand extends Subcommand {
@@ -156,15 +157,17 @@ public class JoinMessageSubcommand extends Subcommand {
         boolean join = args[3].equalsIgnoreCase("join");
         String message = joinArgs(args, 4);
         OfflinePlayer target = store.resolveTarget(args[2]);
-        SetResult result = target != null
+        CompletableFuture<SetResult> change = target != null
                 ? store.setPlayerMessages(target, join ? message : null, join ? null : message)
                 : store.setPendingMessages(args[2], join ? message : null, join ? null : message);
-        switch (result) {
-            case OK -> Feedback.success(sender, "Set the " + args[3].toLowerCase() + " message for " + args[2]
-                    + (target == null ? " (applies when they next join)." : "."));
-            case MISSING_PLACEHOLDER_JOIN, MISSING_PLACEHOLDER_QUIT -> Feedback.error(sender, "The message must contain %player%.");
-            case WRITE_ERROR -> Feedback.error(sender, "Could not save the message store, check console.");
-        }
+        change.thenAccept(result -> {
+            switch (result) {
+                case OK -> Feedback.success(sender, "Set the " + args[3].toLowerCase() + " message for " + args[2]
+                        + (target == null ? " (applies when they next join)." : "."));
+                case MISSING_PLACEHOLDER_JOIN, MISSING_PLACEHOLDER_QUIT -> Feedback.error(sender, "The message must contain %player%.");
+                case WRITE_ERROR -> Feedback.error(sender, "Could not save the message store, check console.");
+            }
+        });
     }
 
     private void get(CommandSender sender, String[] args) {
@@ -241,7 +244,7 @@ public class JoinMessageSubcommand extends Subcommand {
             Feedback.error(sender, "The message must contain %player%.");
             return;
         }
-        boolean saved = args[3].equalsIgnoreCase("join") ? store.setDefaultJoinMessage(message) : store.setDefaultQuitMessage(message);
+        CompletableFuture<Boolean> saved = args[3].equalsIgnoreCase("join") ? store.setDefaultJoinMessage(message) : store.setDefaultQuitMessage(message);
         reportSaved(sender, saved, "Default " + args[3].toLowerCase() + " message updated.");
     }
 
@@ -268,12 +271,14 @@ public class JoinMessageSubcommand extends Subcommand {
         }
     }
 
-    private void reportSaved(CommandSender sender, boolean saved, String message) {
-        if (saved) {
-            Feedback.success(sender, message);
-        } else {
-            Feedback.error(sender, "Could not save the message store, check console.");
-        }
+    private void reportSaved(CommandSender sender, CompletableFuture<Boolean> change, String message) {
+        change.thenAccept(saved -> {
+            if (saved) {
+                Feedback.success(sender, message);
+            } else {
+                Feedback.error(sender, "Could not save the message store, check console.");
+            }
+        });
     }
 
     private boolean isMessageType(String type) {

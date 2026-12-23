@@ -10,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
@@ -45,6 +46,11 @@ public class JoinMessageSessionListener implements Listener {
         event.setCancelled(true);
         String message = PlainTextComponentSerializer.plainText().serialize(event.message());
         plugin.getServer().getScheduler().runTask(plugin, () -> sessions.handleChat(player, message));
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        sessions.joined(event.getPlayer());
     }
 
     @EventHandler

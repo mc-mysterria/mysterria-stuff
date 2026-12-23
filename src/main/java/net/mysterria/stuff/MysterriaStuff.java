@@ -44,6 +44,7 @@ import net.mysterria.stuff.domain.lastsprint.service.LastSprintService;
 import net.mysterria.stuff.domain.wrap.listener.UniversalTokenListener;
 import net.mysterria.stuff.domain.wrap.menu.WrapExchangeMenu;
 import net.mysterria.stuff.domain.wrap.service.WrapCategoryService;
+import net.mysterria.stuff.util.file.FileQueue;
 import net.mysterria.stuff.util.item.TokenItem;
 import net.mysterria.stuff.util.log.PrettyLogger;
 import org.bukkit.NamespacedKey;
@@ -60,6 +61,7 @@ public class MysterriaStuff extends JavaPlugin {
     @Getter
     private final List<String> activeFeatures = new ArrayList<>();
     private final List<Subcommand> subcommands = new ArrayList<>();
+    private final FileQueue files = new FileQueue();
     private ChatShortcutService chatShortcuts;
     private WrapCategoryService wrapCategories;
     private JoinMessageStore joinMessageStore;
@@ -128,6 +130,7 @@ public class MysterriaStuff extends JavaPlugin {
         if (scenes != null) {
             scenes.close();
         }
+        files.close();
     }
 
     public void reload() {
@@ -153,7 +156,7 @@ public class MysterriaStuff extends JavaPlugin {
             PrettyLogger.warn("Booster Patriarch needs CircleOfImagination, skipping");
             return;
         }
-        boosterPatriarch = new BoosterPatriarchService(this, coi, configManager.getBoosterSettings());
+        boosterPatriarch = new BoosterPatriarchService(this, coi, configManager.getBoosterSettings(), files);
         register(new BoosterJoinListener(boosterPatriarch));
         subcommands.add(new BoosterSubcommand(boosterPatriarch));
         activeFeatures.add("booster patriarch");
@@ -180,7 +183,7 @@ public class MysterriaStuff extends JavaPlugin {
     private void enableJoinMessages() {
         TokenItem token = new TokenItem(List.of(new NamespacedKey(this, "joinmsg_token"),
                 new NamespacedKey(this, "chatcontrol_token")), configManager::getJoinMessageToken);
-        joinMessageStore = new JoinMessageStore(getDataFolder());
+        joinMessageStore = new JoinMessageStore(this, files);
         JoinSoundService joinSounds = new JoinSoundService(configManager::getJoinSounds);
         joinMessageSessions = new JoinMessageSessionService(joinMessageStore, joinSounds, token);
         register(new JoinQuitMessageListener(joinMessageStore, joinSounds), new JoinMessageSessionListener(this, token, joinMessageSessions));
@@ -208,8 +211,9 @@ public class MysterriaStuff extends JavaPlugin {
         ChronicleAuras chronicle = new ChronicleAuras();
         scenes = new SceneService(this, cosmetics, wardrobe, concealment, chronicle);
         scenes.open();
-        register(new CosmeticListener(scenes, new ArrivalService(this, wardrobe, concealment, scenes)));
-        subcommands.add(new CosmeticSubcommand(cosmetics, new CosmeticOwnership(LuckPermsProvider.get(), cosmetics), wardrobe, scenes));
+        CosmeticOwnership ownership = new CosmeticOwnership(this, LuckPermsProvider.get(), cosmetics, wardrobe, scenes, files);
+        register(new CosmeticListener(scenes, new ArrivalService(this, wardrobe, concealment, scenes), ownership));
+        subcommands.add(new CosmeticSubcommand(cosmetics, ownership));
         WardrobeMenu menu = new WardrobeMenu(cosmetics, wardrobe, scenes, chronicle);
         showcase = new Showcase(this, cosmetics);
         register(new ShowcaseListener(showcase, menu), new WindowListener(this));

@@ -20,6 +20,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,6 +37,7 @@ public class JoinMessageSessionService {
     private final JoinSoundService sounds;
     private final TokenItem token;
     private final Map<UUID, JoinMessageSession> sessions = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> owed = new HashMap<>();
 
     public boolean isInSession(Player player) {
         return sessions.containsKey(player.getUniqueId());
@@ -167,13 +169,34 @@ public class JoinMessageSessionService {
             return;
         }
         sessions.remove(player.getUniqueId());
-        if (!store.replaceMessages(player, session.getPairs(), session.getSound(), session.isFree())) {
-            player.sendMessage(token.message(session.isFree() ? "change-write-error" : "write-error"));
-            refund(player, session);
+        store.replaceMessages(player, session.getPairs(), session.getSound(), session.isFree()).thenAccept(saved -> {
+            if (saved) {
+                player.sendMessage(token.message("success"));
+                player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+            } else if (session.isFree()) {
+                player.sendMessage(token.message("change-write-error"));
+            } else {
+                refundFailed(player.getUniqueId());
+            }
+        });
+    }
+
+    /** Whoever left while the file was written gets the token when they join again. */
+    private void refundFailed(UUID id) {
+        Player player = Bukkit.getPlayer(id);
+        if (player == null) {
+            owed.merge(id, 1, Integer::sum);
             return;
         }
-        player.sendMessage(token.message("success"));
-        player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+        player.sendMessage(token.message("write-error"));
+        refund(player);
+    }
+
+    public void joined(Player player) {
+        Integer tokens = owed.remove(player.getUniqueId());
+        for (int i = 0; tokens != null && i < tokens; i++) {
+            refundFailed(player.getUniqueId());
+        }
     }
 
     public void cancel(Player player) {
@@ -183,7 +206,9 @@ public class JoinMessageSessionService {
         }
         sessions.remove(player.getUniqueId());
         player.sendMessage(token.message("session-cancelled"));
-        refund(player, session);
+        if (!session.isFree()) {
+            refund(player);
+        }
     }
 
     public void restart(Player player) {
@@ -293,10 +318,7 @@ public class JoinMessageSessionService {
                 .append(AdventureUtil.parsePlayerText(message.replace(JoinMessageStore.PLACEHOLDER, player.getName())));
     }
 
-    private void refund(Player player, JoinMessageSession session) {
-        if (session.isFree()) {
-            return;
-        }
+    private void refund(Player player) {
         ItemDelivery.give(player, token.create(1));
         player.sendMessage(token.message("token-refunded"));
     }

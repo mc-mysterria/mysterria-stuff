@@ -4,8 +4,6 @@ import lombok.RequiredArgsConstructor;
 import net.mysterria.stuff.domain.cosmetic.model.Cosmetic;
 import net.mysterria.stuff.domain.cosmetic.service.CosmeticCatalog;
 import net.mysterria.stuff.domain.cosmetic.service.CosmeticOwnership;
-import net.mysterria.stuff.domain.cosmetic.service.SceneService;
-import net.mysterria.stuff.domain.cosmetic.service.Wardrobe;
 import net.mysterria.stuff.util.log.PrettyLogger;
 import net.mysterria.stuff.util.text.Feedback;
 import org.bukkit.Bukkit;
@@ -17,7 +15,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Failures are thrown: that is the only thing the delivery plugin sees as a purchase that did not arrive. */
+/**
+ * Failures are thrown: that is the only thing the delivery plugin sees as a purchase that did not arrive. LuckPerms
+ * answers after the command has returned, so {@link CosmeticOwnership} keeps a purchase until it is stored there.
+ */
 @RequiredArgsConstructor
 public class CosmeticSubcommand extends Subcommand {
 
@@ -26,8 +27,6 @@ public class CosmeticSubcommand extends Subcommand {
 
     private final CosmeticCatalog catalog;
     private final CosmeticOwnership ownership;
-    private final Wardrobe wardrobe;
-    private final SceneService scenes;
 
     @Override
     public String name() {
@@ -72,38 +71,29 @@ public class CosmeticSubcommand extends Subcommand {
             throw new IllegalArgumentException("Unknown player: " + args[2]);
         }
         if (action.equals("list")) {
-            List<String> ids = ownership.owned(target.getUniqueId()).stream().map(Cosmetic::getId).toList();
-            Feedback.info(sender, args[2] + " owns " + (ids.isEmpty() ? "no cosmetics." : String.join(", ", ids)));
+            ownership.owned(target.getUniqueId()).thenAccept(owned -> {
+                List<String> ids = owned.stream().map(Cosmetic::getId).toList();
+                Feedback.info(sender, args[2] + " owns " + (ids.isEmpty() ? "no cosmetics." : String.join(", ", ids)));
+            }).exceptionally(error -> failed(sender, "LuckPerms could not load " + args[2] + ".", error));
             return;
         }
         Cosmetic cosmetic = catalog.find(args[3]);
         if (cosmetic == null) {
             throw new IllegalArgumentException("Unknown cosmetic: " + args[3]);
         }
-        if (action.equals("give")) {
-            give(target, cosmetic);
-        } else {
-            take(target, cosmetic);
-        }
-        String done = (action.equals("give") ? "Gave " + args[3] + " to " : "Took " + args[3] + " from ") + args[2];
-        Feedback.success(sender, done + ".");
-        PrettyLogger.info(sender.getName() + ": " + done);
+        boolean give = action.equals("give");
+        String done = (give ? "Gave " + args[3] + " to " : "Took " + args[3] + " from ") + args[2];
+        (give ? ownership.give(target.getUniqueId(), cosmetic) : ownership.take(target.getUniqueId(), cosmetic)).thenRun(() -> {
+            Feedback.success(sender, done + ".");
+            PrettyLogger.info(sender.getName() + ": " + done);
+        }).exceptionally(error -> failed(sender, "LuckPerms did not save the change for " + args[2]
+                + (give ? ", it is tried again when they join and after a restart." : ", nothing was taken."), error));
     }
 
-    private void give(OfflinePlayer target, Cosmetic cosmetic) {
-        ownership.give(target.getUniqueId(), cosmetic);
-        if (target.getPlayer() != null) {
-            wardrobe.wearIfEmpty(target.getPlayer(), cosmetic);
-            scenes.update(target.getPlayer());
-        }
-    }
-
-    private void take(OfflinePlayer target, Cosmetic cosmetic) {
-        ownership.take(target.getUniqueId(), cosmetic);
-        if (target.getPlayer() != null) {
-            wardrobe.takeOff(target.getPlayer(), cosmetic);
-            scenes.update(target.getPlayer());
-        }
+    private static Void failed(CommandSender sender, String message, Throwable error) {
+        Feedback.error(sender, message);
+        PrettyLogger.error(message + " " + error.getMessage());
+        return null;
     }
 
     @Override

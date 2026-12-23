@@ -12,7 +12,6 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -114,7 +113,10 @@ public class SceneService {
         } else {
             forget(player.getUniqueId());
         }
-        refresh();
+        if (wearers.contains(player.getUniqueId())) {
+            refresh(player);
+        }
+        chooseViewers();
         hats.resendAll(player);
         wake();
     }
@@ -227,20 +229,25 @@ public class SceneService {
                 forget(id);
                 continue;
             }
-            boolean hidden = concealment.isHidden(player);
-            Cosmetic nameplate = hidden ? null : wardrobe.worn(player, Slots.NAMEPLATE);
-            if (nameplate == null) {
-                nameplates.remove(id);
-            } else {
-                nameplates.put(id, nameplate);
-            }
-            // in a fight opponents get to see the real helmet
-            refreshHat(player, hidden || concealment.isFighting(player) ? null : wardrobe.worn(player, Slots.HAT));
-            boolean bare = hidden || !hasRoom(player);
-            refreshAura(player, bare || arrivals.containsKey(id) || chronicle.isWorn(player) ? null : wardrobe.worn(player, Slots.AURA));
-            refreshCompanion(player, bare ? null : wardrobe.worn(player, Slots.COMPANION));
+            refresh(player);
         }
         chooseViewers();
+    }
+
+    private void refresh(Player player) {
+        UUID id = player.getUniqueId();
+        boolean hidden = concealment.isHidden(player);
+        Cosmetic nameplate = hidden ? null : wardrobe.worn(player, Slots.NAMEPLATE);
+        if (nameplate == null) {
+            nameplates.remove(id);
+        } else {
+            nameplates.put(id, nameplate);
+        }
+        // in a fight opponents get to see the real helmet
+        refreshHat(player, hidden || concealment.isFighting(player) ? null : wardrobe.worn(player, Slots.HAT));
+        boolean bare = hidden || !hasRoom(player);
+        refreshAura(player, bare || arrivals.containsKey(id) || chronicle.isWorn(player) ? null : wardrobe.worn(player, Slots.AURA));
+        refreshCompanion(player, bare ? null : wardrobe.worn(player, Slots.COMPANION));
     }
 
     private void refreshHat(Player player, Cosmetic hat) {
@@ -299,31 +306,37 @@ public class SceneService {
 
     /** Who sees which scene, when nobody sees more than {@code limit} of them. */
     private Map<Scene, Set<Player>> nearest(Collection<? extends Scene> scenes, int limit) {
-        Map<Player, List<Scene>> near = new HashMap<>();
+        Map<Player, List<Map.Entry<Scene, Double>>> near = new HashMap<>();
+        Map<Player, Location> places = new HashMap<>();
+        double range = catalog.getRange() * catalog.getRange();
         for (Scene scene : scenes) {
             Player owner = scene.getOwner();
             Set<Player> audience = new HashSet<>(owner.getTrackedBy());
             if (!(scene instanceof AuraScene) || wardrobe.seesOwnAura(owner) || previews.getOrDefault(owner.getUniqueId(), 0) > clock) {
                 audience.add(owner);
             }
+            Location place = owner.getLocation();
             for (Player viewer : audience) {
-                if (sees(viewer, owner)) {
-                    near.computeIfAbsent(viewer, ignored -> new ArrayList<>()).add(scene);
+                if (!sees(viewer, owner)) {
+                    continue;
+                }
+                double distance = places.computeIfAbsent(viewer, Player::getLocation).distanceSquared(place);
+                if (distance <= range) {
+                    near.computeIfAbsent(viewer, ignored -> new ArrayList<>()).add(Map.entry(scene, distance));
                 }
             }
         }
         Map<Scene, Set<Player>> chosen = new HashMap<>();
         near.forEach((viewer, seen) -> seen.stream()
-                .sorted(Comparator.comparingDouble(scene -> scene.getOwner().getLocation().distanceSquared(viewer.getLocation())))
+                .sorted(Map.Entry.comparingByValue())
                 .limit(limit)
-                .forEach(scene -> chosen.computeIfAbsent(scene, ignored -> new HashSet<>()).add(viewer)));
+                .forEach(scene -> chosen.computeIfAbsent(scene.getKey(), ignored -> new HashSet<>()).add(viewer)));
         return chosen;
     }
 
     private boolean sees(Player viewer, Player owner) {
         return !Concealment.isBedrock(viewer) && viewer.getWorld() == owner.getWorld()
-                && (viewer.equals(owner) || !wardrobe.hidesOthers(viewer))
-                && viewer.getLocation().distanceSquared(owner.getLocation()) <= catalog.getRange() * catalog.getRange();
+                && (viewer.equals(owner) || !wardrobe.hidesOthers(viewer));
     }
 
     /** Everybody else gets the normal courier from undead-postmans, which follows the same rule. */

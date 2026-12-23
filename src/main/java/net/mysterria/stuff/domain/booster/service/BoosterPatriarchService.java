@@ -6,6 +6,7 @@ import dev.ua.ikeepcalm.coi.api.CircleOfImaginationApi;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.mysterria.stuff.config.models.BoosterSettings;
+import net.mysterria.stuff.util.file.FileQueue;
 import net.mysterria.stuff.util.log.PrettyLogger;
 import net.mysterria.stuff.util.text.Feedback;
 import org.bukkit.Bukkit;
@@ -40,6 +41,7 @@ public class BoosterPatriarchService {
     private final Plugin plugin;
     private final CircleOfImaginationApi coi;
     private final BoosterSettings settings;
+    private final FileQueue files;
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final Gson gson = new Gson();
     private volatile Set<String> boosters;
@@ -50,10 +52,11 @@ public class BoosterPatriarchService {
     // When a booster was first missing from the list, so one bad response cannot take their boon away
     private final Map<UUID, Long> missingSince = new ConcurrentHashMap<>();
 
-    public BoosterPatriarchService(Plugin plugin, CircleOfImaginationApi coi, BoosterSettings settings) {
+    public BoosterPatriarchService(Plugin plugin, CircleOfImaginationApi coi, BoosterSettings settings, FileQueue files) {
         this.plugin = plugin;
         this.coi = coi;
         this.settings = settings;
+        this.files = files;
         this.snapshotFile = new File(plugin.getDataFolder(), "patriarch_snapshots.yml");
         loadSnapshots();
         long intervalTicks = settings.getUpdateIntervalSeconds() * 20L;
@@ -201,11 +204,7 @@ public class BoosterPatriarchService {
     private void saveSnapshots() {
         YamlConfiguration data = new YamlConfiguration();
         pendingSequences.forEach((id, sequence) -> data.set(id.toString(), sequence));
-        try {
-            data.save(snapshotFile);
-        } catch (IOException e) {
-            PrettyLogger.error("Could not save patriarch_snapshots.yml: " + e.getMessage());
-        }
+        files.save(snapshotFile, data);
     }
 
     private boolean revoke(Player player, String reason) {
