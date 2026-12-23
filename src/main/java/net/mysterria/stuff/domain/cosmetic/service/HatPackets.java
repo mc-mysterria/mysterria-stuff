@@ -4,6 +4,7 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
@@ -127,7 +128,7 @@ class HatPackets extends PacketListenerAbstract {
         if (hat == null || !hat.toOwner) {
             return;
         }
-        if (type == PacketType.Play.Server.WINDOW_ITEMS) {
+        if (type == PacketType.Play.Server.WINDOW_ITEMS && firstNumber(event) == 0) {
             var packet = new WrapperPlayServerWindowItems(event);
             if (packet.getWindowId() == 0 && packet.getItems().size() > MENU_SLOT) {
                 var items = new ArrayList<>(packet.getItems());
@@ -135,13 +136,13 @@ class HatPackets extends PacketListenerAbstract {
                 packet.setItems(items);
                 event.markForReEncode(true);
             }
-        } else if (type == PacketType.Play.Server.SET_SLOT) {
+        } else if (type == PacketType.Play.Server.SET_SLOT && firstNumber(event) == 0) {
             var packet = new WrapperPlayServerSetSlot(event);
             if (packet.getWindowId() == 0 && packet.getSlot() == MENU_SLOT) {
                 packet.setItem(dressed(packet.getItem(), hat));
                 event.markForReEncode(true);
             }
-        } else if (type == PacketType.Play.Server.SET_PLAYER_INVENTORY) {
+        } else if (type == PacketType.Play.Server.SET_PLAYER_INVENTORY && firstNumber(event) == INVENTORY_SLOT) {
             var packet = new WrapperPlayServerSetPlayerInventory(event);
             if (packet.getSlot() == INVENTORY_SLOT) {
                 packet.setStack(dressed(packet.getStack(), hat));
@@ -150,12 +151,21 @@ class HatPackets extends PacketListenerAbstract {
         }
     }
 
+    /** The entity, window or slot a packet is about. A wrapper would decode its items and send them encoded again. */
+    private static int firstNumber(PacketSendEvent event) {
+        Object buffer = event.getByteBuf();
+        int start = ByteBufHelper.readerIndex(buffer);
+        int number = ByteBufHelper.readVarInt(buffer);
+        ByteBufHelper.readerIndex(buffer, start);
+        return number;
+    }
+
     private void dressOthers(PacketSendEvent event, Player viewer) {
-        var packet = new WrapperPlayServerEntityEquipment(event);
-        Hat hat = byEntity.get(packet.getEntityId());
+        Hat hat = byEntity.get(event.getLastUsedWrapper() instanceof WrapperPlayServerEntityEquipment decoded ? decoded.getEntityId() : firstNumber(event));
         if (hat == null || viewer.equals(hat.owner) || Concealment.isBedrock(viewer) || wardrobe.hidesOthers(viewer)) {
             return;
         }
+        var packet = new WrapperPlayServerEntityEquipment(event);
         List<Equipment> equipment = packet.getEquipment();
         for (Equipment piece : equipment) {
             if (piece.getSlot() == EquipmentSlot.HELMET) {

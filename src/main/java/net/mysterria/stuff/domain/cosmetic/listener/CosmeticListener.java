@@ -3,6 +3,7 @@ package net.mysterria.stuff.domain.cosmetic.listener;
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import lombok.RequiredArgsConstructor;
 import net.mysterria.stuff.domain.cosmetic.service.ArrivalService;
+import net.mysterria.stuff.domain.cosmetic.service.CosmeticOwnership;
 import net.mysterria.stuff.domain.cosmetic.service.SceneService;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,11 +22,13 @@ public class CosmeticListener implements Listener {
 
     private final SceneService scenes;
     private final ArrivalService arrivals;
+    private final CosmeticOwnership ownership;
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         scenes.joined(event.getPlayer());
         arrivals.joined(event.getPlayer());
+        ownership.joined(event.getPlayer());
     }
 
     @EventHandler

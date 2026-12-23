@@ -51,6 +51,7 @@ All commands support tab completion!
 #### `/mystuff cosmetic <give|take|list> <player> [id]`
 - Give a store cosmetic for good, take it back, or list what a player owns
 - Fails with an exception on the console, so the delivery plugin notices
+- LuckPerms saves in the background: a purchase waits in `pending_cosmetics.yml` and is retried on every start and join until it is stored
 - Items are described in `cosmetics.yml`, and finished custom orders are added there too
 - **Permission**: `mysterriastuff.cosmetic`
 
