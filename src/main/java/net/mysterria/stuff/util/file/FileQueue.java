@@ -27,9 +27,9 @@ public class FileQueue {
         return CompletableFuture.supplyAsync(() -> write(file.toPath(), yaml), thread);
     }
 
-    /** Waits for the writes queued so far, so a reload reads them. */
-    public void flush() {
-        CompletableFuture.runAsync(() -> { }, thread).join();
+    /** Reads a file after the writes queued so far. */
+    public CompletableFuture<YamlConfiguration> load(File file) {
+        return CompletableFuture.supplyAsync(() -> YamlConfiguration.loadConfiguration(file), thread);
     }
 
     public void close() {

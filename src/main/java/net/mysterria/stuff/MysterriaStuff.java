@@ -143,7 +143,7 @@ public class MysterriaStuff extends JavaPlugin {
             wrapCategories.reload();
         }
         if (joinMessageStore != null) {
-            joinMessageStore.load();
+            joinMessageStore.reload();
         }
         if (cosmetics != null) {
             cosmetics.load();

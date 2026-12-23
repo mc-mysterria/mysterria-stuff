@@ -24,11 +24,12 @@ import java.util.function.Supplier;
 
 /**
  * Owned means the player has the cosmetic's permission in LuckPerms, which answers in its own time. A purchase is
- * written to a file before {@link #give} returns and tried again on every start and join until LuckPerms has it.
+ * written to a file at once and tried again on every start and join until LuckPerms has it.
  */
 public class CosmeticOwnership {
 
     private static final int TIMEOUT_SECONDS = 30;
+    private static final long SAVE_AGAIN_TICKS = 200;
 
     private final Plugin plugin;
     private final LuckPerms luckPerms;
@@ -55,19 +56,10 @@ public class CosmeticOwnership {
         List.copyOf(pending).forEach(this::retry);
     }
 
-    /**
-     * Waits for the short file write, the one thing that makes a purchase safe to report.
-     *
-     * @throws IllegalStateException when even that failed: nothing was given
-     */
     public CompletableFuture<Void> give(UUID player, Cosmetic cosmetic) {
         Purchase purchase = new Purchase(player, cosmetic.getId());
         pending.add(purchase);
-        if (!savePending().completeOnTimeout(false, 5, TimeUnit.SECONDS).join()) {
-            pending.remove(purchase);
-            savePending();
-            throw new IllegalStateException("The purchase could not be saved");
-        }
+        savePending();
         return deliver(purchase, cosmetic);
     }
 
@@ -140,10 +132,14 @@ public class CosmeticOwnership {
         return Bukkit.getScheduler().getMainThreadExecutor(plugin);
     }
 
-    private CompletableFuture<Boolean> savePending() {
+    private void savePending() {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("pending", pending.stream().map(purchase -> purchase.player + " " + purchase.cosmetic).toList());
-        return files.save(file, yaml);
+        files.save(file, yaml).thenAccept(saved -> {
+            if (!saved) {
+                Bukkit.getScheduler().runTaskLater(plugin, this::savePending, SAVE_AGAIN_TICKS);
+            }
+        });
     }
 
     private static Node node(Cosmetic cosmetic) {

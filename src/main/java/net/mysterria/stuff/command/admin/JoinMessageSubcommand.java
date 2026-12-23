@@ -141,10 +141,7 @@ public class JoinMessageSubcommand extends Subcommand {
             case "default" -> defaults(sender, args);
             case "firstjoin" -> firstJoin(sender, args);
             case "resetfree" -> resetFree(sender, args);
-            case "reload" -> {
-                store.load();
-                Feedback.success(sender, "Join/quit messages reloaded from disk.");
-            }
+            case "reload" -> store.reload().thenRun(() -> Feedback.success(sender, "Join/quit messages reloaded from disk."));
             default -> repair(sender);
         }
     }
