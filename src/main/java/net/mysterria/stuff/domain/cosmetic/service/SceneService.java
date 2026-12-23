@@ -72,9 +72,12 @@ public class SceneService {
             height.open();
             lowerNames = height::close;
         }
-        // for undead-postmans, in types both plugins have: "id", "place" and "owner" in, what ends the look out, or null for none
-        Function<Map<String, Object>, Runnable> courier = asked -> drawCourier((String) asked.get("id"), (Location) asked.get("place"), (UUID) asked.get("owner"));
-        Bukkit.getServicesManager().register(Function.class, courier, plugin, ServicePriority.Normal);
+        // for undead-postmans, in types both plugins have: "hidden" asks whether that player is concealed; "id", "place" and
+        // "owner" draw a courier with layers and give back what ends it, or null for none
+        Function<Map<String, Object>, Object> answers = asked -> asked.get("hidden") instanceof Player player
+                ? (Object) concealment.isHidden(player)
+                : drawCourier((String) asked.get("id"), (Location) asked.get("place"), (UUID) asked.get("owner"));
+        Bukkit.getServicesManager().register(Function.class, answers, plugin, ServicePriority.Normal);
         Bukkit.getOnlinePlayers().forEach(this::joined);
     }
 

@@ -37,6 +37,8 @@ public class CosmeticCatalog {
 
     private static final String FILE = "cosmetics.yml";
     private static final String ID = "[a-z0-9]+(-[a-z0-9]+)*";
+    /** No longer sold: taken out of the server's file too, which keeps every item it once had. */
+    private static final List<String> RETIRED = List.of("jellyfish-courier", "incinerated-courier");
     private static final int DEFAULT_TICKS = 80;
     private static final List<Double> DEFAULT_PLACE = List.of(1.1, 0.0, -0.6);
     private static final Set<String> LAYERED = Set.of(Slots.AURA, Slots.ARRIVAL, Slots.COMPANION);
@@ -79,6 +81,7 @@ public class CosmeticCatalog {
         }
         Map<String, Cosmetic> loaded = new LinkedHashMap<>();
         ConfigurationSection section = yaml.getConfigurationSection("items");
+        RETIRED.forEach(id -> section.set(id, null));
         for (String id : section.getKeys(false)) {
             loaded.put(id, read(id, section.getConfigurationSection(id)));
         }
