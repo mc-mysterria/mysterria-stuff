@@ -192,7 +192,7 @@ public class MysterriaStuff extends JavaPlugin {
     }
 
     private void enableLastSprint() {
-        LastSprintService lastSprint = new LastSprintService(this);
+        LastSprintService lastSprint = new LastSprintService(this, files);
         register(new LastSprintJoinListener(this, configManager, lastSprint), new LastSprintKitMenuListener());
         subcommands.add(new LastSprintSubcommand(configManager, lastSprint));
         activeFeatures.add("last sprint");

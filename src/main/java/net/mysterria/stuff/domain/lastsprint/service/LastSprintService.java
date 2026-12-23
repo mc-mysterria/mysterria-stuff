@@ -1,28 +1,34 @@
 package net.mysterria.stuff.domain.lastsprint.service;
 
+import net.mysterria.stuff.util.file.FileQueue;
 import net.mysterria.stuff.util.item.ItemDelivery;
 import net.mysterria.stuff.util.log.PrettyLogger;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public class LastSprintService {
 
+    private final Plugin plugin;
+    private final FileQueue files;
     private final File dataFile;
     private final Set<UUID> giftedPlayers = new HashSet<>();
     private final List<ItemStack> rewards = new ArrayList<>();
 
-    public LastSprintService(Plugin plugin) {
+    public LastSprintService(Plugin plugin, FileQueue files) {
+        this.plugin = plugin;
+        this.files = files;
         this.dataFile = new File(plugin.getDataFolder(), "lastsprint_data.yml");
         load();
     }
@@ -31,14 +37,10 @@ public class LastSprintService {
         return giftedPlayers.contains(uuid);
     }
 
-    /**
-     * @return false when the change could not be written to disk
-     */
-    public boolean setReceivedKit(UUID uuid, boolean received) {
-        if (received ? giftedPlayers.add(uuid) : giftedPlayers.remove(uuid)) {
-            return save();
+    public void resetReceivedKit(UUID uuid) {
+        if (giftedPlayers.remove(uuid)) {
+            save();
         }
-        return true;
     }
 
     public List<ItemStack> getRewards() {
@@ -57,18 +59,29 @@ public class LastSprintService {
     }
 
     /**
-     * Marks the kit as received before anything is handed over. If the flag cannot be saved the kit is
+     * Marks the kit as received and hands it over once the mark is on disk. Without the mark the kit is
      * withheld, otherwise the next join would be treated as unclaimed and the kit would be given twice.
      *
-     * @return whether the kit was marked and handed over
+     * @return whether the kit was handed over, answered on the main thread
      */
-    public boolean giveKit(Player player) {
-        if (!setReceivedKit(player.getUniqueId(), true)) {
-            PrettyLogger.error("Could not save the Last Sprint gift flag for " + player.getName() + ", kit withheld");
-            return false;
+    public CompletableFuture<Boolean> giveKit(Player player) {
+        if (!giftedPlayers.add(player.getUniqueId())) {
+            deliver(player);
+            return CompletableFuture.completedFuture(true);
         }
+        return save().thenApplyAsync(saved -> {
+            if (saved && player.isOnline()) {
+                deliver(player);
+                return true;
+            }
+            PrettyLogger.error("Last Sprint kit withheld from " + player.getName() + (saved ? ", they left" : ", the gift flag was not saved"));
+            resetReceivedKit(player.getUniqueId());
+            return false;
+        }, Bukkit.getScheduler().getMainThreadExecutor(plugin));
+    }
+
+    private void deliver(Player player) {
         getRewards().forEach(reward -> ItemDelivery.give(player, reward));
-        return true;
     }
 
     private void load() {
@@ -85,18 +98,12 @@ public class LastSprintService {
         }
     }
 
-    private boolean save() {
+    private CompletableFuture<Boolean> save() {
         YamlConfiguration data = new YamlConfiguration();
         data.set("gifted-players", giftedPlayers.stream().map(UUID::toString).toList());
         data.set("reward-items", rewards.stream()
                 .map(item -> Base64.getEncoder().encodeToString(item.serializeAsBytes()))
                 .toList());
-        try {
-            data.save(dataFile);
-            return true;
-        } catch (IOException e) {
-            PrettyLogger.error("Could not save lastsprint_data.yml: " + e.getMessage());
-            return false;
-        }
+        return files.save(dataFile, data);
     }
 }
