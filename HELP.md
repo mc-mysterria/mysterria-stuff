@@ -62,6 +62,7 @@ All commands support tab completion!
 
 #### `/cosmetics`
 - Players choose what to wear and can hide other players' cosmetics
+- Staff: `/cosmetics showcase [kind]` stands copies of you side by side, `/cosmetics showcase film [kind]` shows them one after another for a screen recording, `/cosmetics showcase off` ends both
 
 Placeholders: `%rel_cosmetics_name%` (name over the head, framed or plain), `%rel_cosmetics_nameplate%` (its id or empty)
 and `%cosmetics_chat_name%`.

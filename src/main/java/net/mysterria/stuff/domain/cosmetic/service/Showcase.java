@@ -61,6 +61,11 @@ public class Showcase {
     private static final int PAUSE_TICKS = 30;
     private static final int RIG_OFF_TICKS = 5;
     private static final double LEFT_BEHIND = 80;
+    private static final double FILM_AHEAD = 3.5;
+    private static final int FILM_READY_TICKS = 20 * 6;
+    private static final int FILM_TICKS = 20 * 8;
+    private static final int CARD_TICKS = 30;
+    private static final double CARD_HEIGHT = 1.5;
     private static final double FLOOR_ABOVE = 3;
     private static final double FLOOR_BELOW = 8;
 
@@ -92,10 +97,8 @@ public class Showcase {
         close(player.getUniqueId());
         List<List<Entry>> rows = new ArrayList<>();
         Map<String, List<Entry>> byGroup = new LinkedHashMap<>();
-        for (Entry entry : entries(player)) {
-            if (group.equals("all") || group.equals(entry.group())) {
-                byGroup.computeIfAbsent(entry.group(), ignored -> new ArrayList<>()).add(entry);
-            }
+        for (Entry entry : entries(player, group)) {
+            byGroup.computeIfAbsent(entry.group(), ignored -> new ArrayList<>()).add(entry);
         }
         for (List<Entry> entries : byGroup.values()) {
             for (int from = 0; from < entries.size(); from += PER_ROW) {
@@ -105,10 +108,9 @@ public class Showcase {
         if (rows.isEmpty()) {
             return 0;
         }
-        Stage stage = new Stage(player);
-        stages.put(player.getUniqueId(), stage);
         Location start = player.getLocation();
         start.setPitch(0);
+        Stage stage = stage(player, start, List.of());
         Vector ahead = start.getDirection();
         Vector right = new Vector(-ahead.getZ(), 0, ahead.getX());
         for (int row = 0; row < rows.size(); row++) {
@@ -118,13 +120,41 @@ public class Showcase {
                         .add(right.clone().multiply((i - (entries.size() - 1) / 2.0) * SPACING));
                 at.setY(floor(at));
                 at.setYaw(start.getYaw() + 180);
-                stage.figures.add(new Figure(player, entries.get(i), at));
+                Figure figure = new Figure(player, entries.get(i), at);
+                figure.label();
+                stage.figures.add(figure);
             }
         }
+        return stage.figures.size();
+    }
+
+    /**
+     * One copy after another on the same spot, for a screen recording: a card with the name, then the look without it.
+     *
+     * @return how many seconds it takes, 0 when there is nothing to show
+     */
+    public int film(Player player, String group) {
+        close(player.getUniqueId());
+        List<Entry> reel = entries(player, group);
+        if (reel.isEmpty()) {
+            return 0;
+        }
+        Location at = player.getLocation();
+        at.setPitch(0);
+        at.add(at.getDirection().multiply(FILM_AHEAD));
+        at.setY(floor(at));
+        at.setYaw(at.getYaw() + 180);
+        stage(player, at, reel).nextAt = FILM_READY_TICKS;
+        return (FILM_READY_TICKS + reel.size() * (CARD_TICKS + FILM_TICKS) + CARD_TICKS) / 20;
+    }
+
+    private Stage stage(Player player, Location at, List<Entry> reel) {
+        Stage stage = new Stage(player, at, reel);
+        stages.put(player.getUniqueId(), stage);
         if (task == null) {
             task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         }
-        return stage.figures.size();
+        return stage;
     }
 
     public boolean close(UUID owner) {
@@ -132,7 +162,7 @@ public class Showcase {
         if (stage == null) {
             return false;
         }
-        stage.figures.forEach(Figure::remove);
+        stage.clear();
         return true;
     }
 
@@ -153,19 +183,46 @@ public class Showcase {
     private void tick() {
         for (Map.Entry<UUID, Stage> entry : List.copyOf(stages.entrySet())) {
             Stage stage = entry.getValue();
-            Location near = stage.figures.getFirst().at;
             Player owner = stage.owner;
-            if (!owner.isOnline() || owner.getWorld() != near.getWorld() || ++stage.age > MOST_TICKS
-                    || owner.getLocation().distanceSquared(near) > LEFT_BEHIND * LEFT_BEHIND) {
+            stage.age++;
+            if (!owner.isOnline() || owner.getWorld() != stage.at.getWorld() || stage.reel.isEmpty() && stage.age > MOST_TICKS
+                    || owner.getLocation().distanceSquared(stage.at) > LEFT_BEHIND * LEFT_BEHIND || isFilmOver(stage)) {
                 close(entry.getKey());
                 continue;
             }
-            stage.figures.forEach(figure -> figure.tick(stage.age));
+            stage.figures.forEach(Figure::tick);
         }
         if (stages.isEmpty()) {
             task.cancel();
             task = null;
         }
+    }
+
+    /** Turns the film's page when it is time: card, look, card, look, and a last card. */
+    private boolean isFilmOver(Stage stage) {
+        if (stage.reel.isEmpty() || stage.age < stage.nextAt) {
+            return false;
+        }
+        boolean ended = stage.shown == stage.reel.size();
+        if (stage.card == null) {
+            stage.clear();
+            stage.card = text(stage.at, CARD_HEIGHT, ended ? Component.text("The end") : stage.reel.get(stage.shown).name());
+            stage.nextAt = stage.age + CARD_TICKS;
+            return false;
+        }
+        if (ended) {
+            return true;
+        }
+        stage.clear();
+        Figure figure = new Figure(stage.owner, stage.reel.get(stage.shown++), stage.at);
+        stage.figures.add(figure);
+        // an arrival is filmed once, up to where it would start again
+        stage.nextAt = stage.age + Math.min(FILM_TICKS, figure.replayEvery - 1);
+        return false;
+    }
+
+    private List<Entry> entries(Player viewer, String group) {
+        return entries(viewer).stream().filter(entry -> group.equals("all") || group.equals(entry.group())).toList();
     }
 
     private List<Entry> entries(Player viewer) {
@@ -236,14 +293,40 @@ public class Showcase {
         return floor == null ? at.getY() : floor.getHitPosition().getY();
     }
 
+    private static TextDisplay text(Location at, double height, Component text) {
+        return at.getWorld().spawn(at.clone().add(0, height, 0), TextDisplay.class, display -> {
+            display.setPersistent(false);
+            display.text(text);
+            display.setBillboard(Display.Billboard.CENTER);
+            display.setBackgroundColor(Color.fromARGB(0));
+            display.setLineWidth(1000);
+            display.setBrightness(new Display.Brightness(15, 15));
+        });
+    }
+
     private record Entry(String id, String group, Component name, Consumer<Figure> dress) {
     }
 
     @RequiredArgsConstructor
     private static class Stage {
         private final Player owner;
+        private final Location at;
+        /** What a film still shows, from {@code shown} on. Empty when everything stands there at once. */
+        private final List<Entry> reel;
         private final List<Figure> figures = new ArrayList<>();
         private int age;
+        private int shown;
+        private int nextAt;
+        private TextDisplay card;
+
+        private void clear() {
+            figures.forEach(Figure::remove);
+            figures.clear();
+            if (card != null) {
+                card.remove();
+                card = null;
+            }
+        }
     }
 
     private class Figure {
@@ -256,6 +339,7 @@ public class Showcase {
         private Runnable play;
         private Runnable end;
         private int replayEvery = Integer.MAX_VALUE;
+        private int age;
 
         private Figure(Player owner, Entry entry, Location at) {
             this.owner = owner;
@@ -268,7 +352,6 @@ public class Showcase {
                 copy.setInvulnerable(true);
                 copy.setDescription(null);
             });
-            text(entry.group().equals("names") ? LABEL_HEIGHT + 1.1 : LABEL_HEIGHT, entry.name());
             try {
                 entry.dress().accept(this);
             } catch (RuntimeException e) {
@@ -276,15 +359,12 @@ public class Showcase {
             }
         }
 
+        private void label() {
+            text(entry.group().equals("names") ? LABEL_HEIGHT + 1.1 : LABEL_HEIGHT, entry.name());
+        }
+
         private void text(double height, Component text) {
-            texts.add(at.getWorld().spawn(at.clone().add(0, height, 0), TextDisplay.class, display -> {
-                display.setPersistent(false);
-                display.text(text);
-                display.setBillboard(Display.Billboard.CENTER);
-                display.setBackgroundColor(Color.fromARGB(0));
-                display.setLineWidth(1000);
-                display.setBrightness(new Display.Brightness(15, 15));
-            }));
+            texts.add(Showcase.text(at, height, text));
         }
 
         private void scene(Cosmetic cosmetic, Location base, boolean facing, int ticks) {
@@ -295,7 +375,8 @@ public class Showcase {
             scene.show(audience());
         }
 
-        private void tick(int age) {
+        private void tick() {
+            age++;
             if (play != null && (scene == null || age % replayEvery == 0)) {
                 play.run();
             }
