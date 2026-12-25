@@ -244,9 +244,10 @@ public class SceneService {
             nameplates.put(id, nameplate);
         }
         // in a fight opponents get to see the real helmet
-        refreshHat(player, hidden || concealment.isFighting(player) ? null : wardrobe.worn(player, Slots.HAT));
+        boolean inForm = concealment.isInForm(player);
+        refreshHat(player, hidden || inForm || concealment.isFighting(player) ? null : wardrobe.worn(player, Slots.HAT));
         boolean bare = hidden || !hasRoom(player);
-        refreshAura(player, bare || arrivals.containsKey(id) || chronicle.isWorn(player) ? null : wardrobe.worn(player, Slots.AURA));
+        refreshAura(player, bare || inForm || arrivals.containsKey(id) || chronicle.isWorn(player) ? null : wardrobe.worn(player, Slots.AURA));
         refreshCompanion(player, bare ? null : wardrobe.worn(player, Slots.COMPANION));
     }
 

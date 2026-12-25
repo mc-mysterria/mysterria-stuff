@@ -28,6 +28,11 @@ public class Concealment {
         return player.getMetadata("vanished").stream().anyMatch(MetadataValue::asBoolean);
     }
 
+    /** CircleOfImagination draws a creature in the player's place, so what is on the body would show inside it. */
+    public boolean isInForm(Player player) {
+        return player.hasMetadata("mythical_form");
+    }
+
     public boolean isInIntro(Player player) {
         var data = player.getPersistentDataContainer();
         return data.has(ONBOARDING) || data.has(CINEMATIC);
