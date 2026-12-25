@@ -4,7 +4,7 @@ main: net.mysterria.stuff.MysterriaStuff
 api-version: '26.4'
 authors: [ ikeepcalm ]
 description: Small Mysterria gameplay features and integrations
-softdepend: [ HMCWraps, CircleOfImagination, ZelChat, DiscordSRV, LuckPerms, packetevents, PlaceholderAPI, LibsDisguises, UnlimitedNameTags, SuperVanish ]
+softdepend: [ HMCWraps, CircleOfImagination, ZelChat, DiscordSRV, LuckPerms, packetevents, PlaceholderAPI, LibsDisguises, UnlimitedNameTags, SuperVanish, BreweryX ]
 
 commands:
   mysterriastuff:
