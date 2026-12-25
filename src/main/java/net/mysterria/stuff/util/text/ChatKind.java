@@ -32,7 +32,7 @@ public enum ChatKind {
         Bukkit.getConsoleSender().sendMessage(text);
     }
 
-    private Component line(String label, Component text) {
+    public Component line(String label, Component text) {
         Component glyph = Bukkit.getPluginManager().isPluginEnabled("Nexo")
                 ? Component.text("<glyph:mysterria_chat_" + icon + ">", NamedTextColor.WHITE).shadowColor(ShadowColor.none()).appendSpace()
                 : Component.empty();

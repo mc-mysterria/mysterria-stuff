@@ -5,6 +5,7 @@ import net.mysterria.stuff.domain.cosmetic.service.Concealment;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageStore;
 import net.mysterria.stuff.domain.joinmessage.service.JoinSoundService;
 import net.mysterria.stuff.util.text.AdventureUtil;
+import net.mysterria.stuff.util.text.ChatKind;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -30,14 +31,14 @@ public class JoinQuitMessageListener implements Listener {
         String firstJoin = store.firstJoinMessageFor(player);
         if (!player.hasPlayedBefore() && firstJoin != null) {
             // Everyone but the newcomer: their screen is the cold open, and chat draws over it.
-            Component welcome = AdventureUtil.parseUniversal(firstJoin);
+            Component welcome = ChatKind.FATE.line("Newcomer", AdventureUtil.parseUniversal(firstJoin));
             event.joinMessage(null);
             Bukkit.getConsoleSender().sendMessage(welcome);
             Bukkit.getOnlinePlayers().stream().filter(other -> !other.equals(player)).forEach(other -> other.sendMessage(welcome));
             return;
         }
         String message = store.resolveJoinMessage(player);
-        event.joinMessage(message == null ? null : AdventureUtil.parsePlayerText(message));
+        event.joinMessage(message == null ? null : ChatKind.INFO.line("Players", AdventureUtil.parsePlayerText(message)));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -53,6 +54,6 @@ public class JoinQuitMessageListener implements Listener {
     public void onPlayerQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         String message = Concealment.isVanished(player) ? null : store.resolveQuitMessage(player);
-        event.quitMessage(message == null ? null : AdventureUtil.parsePlayerText(message));
+        event.quitMessage(message == null ? null : ChatKind.INFO.line("Players", AdventureUtil.parsePlayerText(message)));
     }
 }
