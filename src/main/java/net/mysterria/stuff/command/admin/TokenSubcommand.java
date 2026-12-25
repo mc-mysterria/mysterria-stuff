@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.Map;
+import net.mysterria.stuff.util.text.ChatKind;
 
 @RequiredArgsConstructor
 public class TokenSubcommand extends Subcommand {
@@ -45,7 +46,7 @@ public class TokenSubcommand extends Subcommand {
             return;
         }
         ItemDelivery.give(target, token.create(amount));
-        target.sendMessage(token.message("token-received", "amount", String.valueOf(amount)));
+        token.send(target, ChatKind.REWARD, "token-received", "amount", String.valueOf(amount));
         Feedback.success(sender, "Gave " + target.getName() + " " + amount + " Universal Wrap Token(s).");
         PrettyLogger.info(sender.getName() + " gave " + target.getName() + " " + amount + " Universal Wrap Token(s)");
     }

@@ -54,12 +54,12 @@ messages:
     tab-ships: "Ships"
     tab-looks: "Ability looks"
     tab-emotes: "Emotes"
-    none: "<gray>You don't own any cosmetics yet. You can find them at <aqua>mysterria.net</aqua>."
+    none: "<#D4C0F0>You don't own any cosmetics yet. You can find them at <#7EC8E3>mysterria.net</#7EC8E3>."
     others-shown: "Other players' cosmetics are shown"
     others-hidden: "Other players' cosmetics are hidden"
     own-hidden: "Only others see your aura"
     own-shown: "You see your own aura"
-    chronicle: "<gray>You are wearing an aura from your Chronicle. Take it off in <aqua>/chronicle</aqua> to show this one."
+    chronicle: "<#D4C0F0>You are wearing an aura from your Chronicle. Take it off in <click:suggest_command:'/chronicle'><#7EC8E3>/chronicle</#7EC8E3></click> to show this one."
   uk:
     take-off: "Зняти"
     worn: "Вдягнено"
@@ -70,12 +70,12 @@ messages:
     tab-ships: "Кораблі"
     tab-looks: "Вигляд здібностей"
     tab-emotes: "Емоції"
-    none: "<gray>У тебе ще немає косметики. Її можна знайти на <aqua>mysterria.net</aqua>."
+    none: "<#D4C0F0>У тебе ще немає косметики. Її можна знайти на <#7EC8E3>mysterria.net</#7EC8E3>."
     others-shown: "Косметику інших гравців видно"
     others-hidden: "Косметику інших гравців приховано"
     own-hidden: "Твою ауру бачать лише інші"
     own-shown: "Ти бачиш свою ауру"
-    chronicle: "<gray>На тобі аура з Хроніки. Зніми її в <aqua>/chronicle</aqua>, щоб було видно цю."
+    chronicle: "<#D4C0F0>На тобі аура з Хроніки. Зніми її в <click:suggest_command:'/chronicle'><#7EC8E3>/chronicle</#7EC8E3></click>, щоб було видно цю."
 
 items:
   fogbound-aura:

@@ -15,6 +15,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.mysterria.stuff.util.text.Feedback;
 
 public class LastSprintKitMenu implements InventoryHolder {
 
@@ -51,7 +52,7 @@ public class LastSprintKitMenu implements InventoryHolder {
             }
         }
         service.setRewards(kit);
-        editor.sendMessage(Component.text("Last Sprint kit saved: " + kit.size() + " items.", NamedTextColor.GREEN));
+        Feedback.success(editor, "Last Sprint kit saved: " + kit.size() + " items.");
     }
 
     public void clear() {

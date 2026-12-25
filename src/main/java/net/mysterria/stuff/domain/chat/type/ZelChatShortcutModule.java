@@ -8,7 +8,6 @@ import it.pino.zelchat.api.module.ModuleManager;
 import it.pino.zelchat.api.module.annotation.ChatModuleSettings;
 import it.pino.zelchat.api.module.priority.ModulePriority;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.mysterria.stuff.MysterriaStuff;
 import net.mysterria.stuff.domain.chat.model.ParsedShortcut;
 import net.mysterria.stuff.domain.chat.model.source.ChatShortcut;
@@ -24,11 +23,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import net.mysterria.stuff.util.text.ChatKind;
 
 // LOWEST so a recognised alias is cancelled before MysterriaTranslator (HIGH) treats '!' as global chat
 @ChatModuleSettings(pluginOwner = "MysterriaStuff", priority = ModulePriority.LOWEST)
 public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
 
+    private static final String CHAT_LABEL = "Chat";
     private static final Pattern SAFE_ALIAS = Pattern.compile("[a-z0-9]+");
     private static final Pattern CONTROL_CHARACTER = Pattern.compile("\\p{Cntrl}");
 
@@ -97,14 +98,14 @@ public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
         }
 
         if (state == MessageState.FILTERED) {
-            cancelAndRun(chatMessage, MessageState.FILTERED_CANCELLED, player -> player.sendMessage(Component.text(
-                    "That shortcut was not sent because the chat filter changed it.", NamedTextColor.RED)));
+            cancelAndRun(chatMessage, MessageState.FILTERED_CANCELLED, player -> ChatKind.WARNING.send(player, CHAT_LABEL,
+                    Component.text("That message was not sent because the chat filter changed it.")));
             return;
         }
 
         ShortcutRejection rejection = parsed.getRejection();
         if (rejection != null) {
-            cancelAndRun(chatMessage, MessageState.CANCELLED, player -> player.sendMessage(rejection.describe(parsed)));
+            cancelAndRun(chatMessage, MessageState.CANCELLED, player -> ChatKind.WARNING.send(player, CHAT_LABEL, rejection.describe(parsed)));
             return;
         }
 
@@ -172,7 +173,7 @@ public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
             }
         } catch (RuntimeException dispatchFailure) {
             PrettyLogger.error("Chat shortcut " + parsed.getShortcut().getRouteId() + " failed: " + dispatchFailure.getMessage());
-            player.sendMessage(Component.text("That chat channel is unavailable right now.", NamedTextColor.RED));
+            ChatKind.WARNING.send(player, CHAT_LABEL, Component.text("Your message was not sent, that chat channel is not available right now."));
         }
     }
 

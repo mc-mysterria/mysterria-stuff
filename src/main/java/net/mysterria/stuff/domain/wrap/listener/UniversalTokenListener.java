@@ -3,6 +3,7 @@ package net.mysterria.stuff.domain.wrap.listener;
 import lombok.RequiredArgsConstructor;
 import net.mysterria.stuff.domain.wrap.menu.WrapExchangeMenu;
 import net.mysterria.stuff.util.item.TokenItem;
+import net.mysterria.stuff.util.text.ChatKind;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -24,7 +25,7 @@ public class UniversalTokenListener implements Listener {
         }
         event.setCancelled(true);
         if (!player.hasPermission("mysterriastuff.token.use")) {
-            player.sendMessage(token.message("no-permission"));
+            token.send(player, ChatKind.WARNING, "no-permission");
             return;
         }
         menu.openCategories(player);

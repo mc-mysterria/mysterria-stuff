@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.mysterria.stuff.util.text.ChatKind;
 
 @RequiredArgsConstructor
 public class WrapExchangeMenu {
@@ -43,7 +44,7 @@ public class WrapExchangeMenu {
     public void openCategories(Player player) {
         Map<String, List<Wrap>> byCategory = categories.categorize(hmcWraps.getWrapsLoader().getWraps());
         if (byCategory.isEmpty()) {
-            player.sendMessage(token.message("no-wraps-available"));
+            token.send(player, ChatKind.WARNING, "no-wraps-available");
             return;
         }
 
@@ -101,7 +102,7 @@ public class WrapExchangeMenu {
         GuiItem cancel = new GuiItem(MenuItems.button(Material.RED_STAINED_GLASS_PANE, "✗ Back", NamedTextColor.RED,
                 Component.text("Return without using a token", NamedTextColor.GRAY)),
                 event -> {
-                    player.sendMessage(token.message("exchange-cancelled"));
+                    token.send(player, ChatKind.INFO, "exchange-cancelled");
                     back.run();
                 });
         for (int slot : List.of(10, 11, 12, 19, 20, 21)) {
@@ -115,20 +116,20 @@ public class WrapExchangeMenu {
 
     private void exchange(Player player, Wrap wrap, ItemStack wrapper) {
         if (!token.takeOne(player)) {
-            player.sendMessage(token.message("no-token"));
+            token.send(player, ChatKind.WARNING, "no-token");
             return;
         }
         if (ItemDelivery.give(player, wrapper)) {
-            player.sendMessage(Component.text("Your inventory is full, so the wrapper was dropped at your feet.", NamedTextColor.YELLOW));
+            ChatKind.WARNING.send(player, token.getChatLabel(), Component.text("Your inventory is full, so the wrapper was dropped at your feet."));
         }
-        player.sendMessage(token.message("wrap-exchanged", "wrap", wrap.getName()));
+        token.send(player, ChatKind.REWARD, "wrap-exchanged", "wrap", wrap.getName());
         player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
         PrettyLogger.info(player.getName() + " exchanged a Universal Token for wrap " + wrap.getWrapName());
     }
 
     private void preview(Player player, Wrap wrap, Runnable reopen) {
         player.closeInventory();
-        player.sendMessage(token.message("preview-started", "wrap", wrap.getName()));
+        token.send(player, ChatKind.INFO, "preview-started", "wrap", wrap.getName());
         hmcWraps.getPreviewManager().create(player,
                 previewer -> plugin.getServer().getScheduler().runTaskLater(plugin, reopen, 5L), wrap);
     }
@@ -136,7 +137,7 @@ public class WrapExchangeMenu {
     private ItemStack createWrapper(Player player, Wrap wrap) {
         String wrapId = wrapId(wrap);
         if (wrap.getPhysical() == null || wrapId == null) {
-            player.sendMessage(Component.text("This wrap can't be exchanged right now. Please tell staff: " + wrap.getWrapName(), NamedTextColor.RED));
+            ChatKind.WARNING.send(player, token.getChatLabel(), Component.text("This wrap can't be exchanged right now. Please tell staff: " + wrap.getWrapName()));
             PrettyLogger.warn("Wrap " + wrap.getWrapName() + " has no physical item or id");
             return null;
         }
@@ -145,7 +146,7 @@ public class WrapExchangeMenu {
             wrapper.editMeta(meta -> meta.getPersistentDataContainer().set(WRAPPER_KEY, PersistentDataType.STRING, wrapId));
             return wrapper;
         } catch (RuntimeException e) {
-            player.sendMessage(Component.text("This wrap can't be exchanged right now. Please tell staff: " + wrap.getWrapName(), NamedTextColor.RED));
+            ChatKind.WARNING.send(player, token.getChatLabel(), Component.text("This wrap can't be exchanged right now. Please tell staff: " + wrap.getWrapName()));
             PrettyLogger.warn("Could not build wrapper for " + wrap.getWrapName() + ": " + e.getMessage());
             return null;
         }

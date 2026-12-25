@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.mysterria.stuff.util.text.ChatKind;
 
 /** /cosmetics: a tab for each kind along the top, what the player owns of it below. A click puts it on or takes it off. */
 @RequiredArgsConstructor
@@ -37,6 +38,7 @@ public class WardrobeMenu {
     private static final int OWN = 7;
     private static final int TAKE_OFF = 3;
     /** The buttons are drawn in the window, their items only take the click. */
+    public static final String CHAT_LABEL = "Cosmetics";
     private static final String UNSEEN = "minecraft:air";
 
     private final CosmeticCatalog catalog;
@@ -48,7 +50,7 @@ public class WardrobeMenu {
     public void open(Player player) {
         List<Tab> tabs = tabs(player);
         if (tabs.isEmpty()) {
-            player.sendMessage(catalog.message(player, "none"));
+            ChatKind.INFO.send(player, CHAT_LABEL, catalog.message(player, "none"));
             return;
         }
         Tab last = lastTab.get(player.getUniqueId());
@@ -158,7 +160,7 @@ public class WardrobeMenu {
             wardrobe.wear(player, cosmetic);
             scenes.preview(player);
             if (Slots.AURA.equals(cosmetic.getSlot()) && chronicle.isWorn(player)) {
-                player.sendMessage(catalog.message(player, "chronicle"));
+                ChatKind.INFO.send(player, CHAT_LABEL, catalog.message(player, "chronicle"));
             }
         }
         scenes.update(player);

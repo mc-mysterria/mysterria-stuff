@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageSessionService;
 import net.mysterria.stuff.util.item.TokenItem;
+import net.mysterria.stuff.util.text.ChatKind;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -31,7 +32,7 @@ public class JoinMessageSessionListener implements Listener {
         }
         event.setCancelled(true);
         if (!player.hasPermission("mysterriastuff.joinmsg.use")) {
-            player.sendMessage(token.message("no-permission"));
+            token.send(player, ChatKind.WARNING, "no-permission");
             return;
         }
         sessions.start(player);

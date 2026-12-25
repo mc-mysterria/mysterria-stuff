@@ -1,7 +1,7 @@
 package net.mysterria.stuff.util.text;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.command.CommandSender;
 
 import java.time.Instant;
@@ -11,24 +11,25 @@ import java.util.Locale;
 
 public class Feedback {
 
+    public static final String LABEL = "Command";
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm 'UTC'", Locale.ENGLISH)
             .withZone(ZoneOffset.UTC);
 
     public static void error(CommandSender sender, String message) {
-        sender.sendMessage(Component.text(message, NamedTextColor.RED));
+        ChatKind.WARNING.send(sender, LABEL, Component.text(message));
     }
 
     public static void success(CommandSender sender, String message) {
-        sender.sendMessage(Component.text(message, NamedTextColor.GREEN));
+        ChatKind.INFO.send(sender, LABEL, Component.text(message, TextColor.color(0x80FF80)));
     }
 
     public static void info(CommandSender sender, String message) {
-        sender.sendMessage(Component.text(message, NamedTextColor.GRAY));
+        ChatKind.INFO.send(sender, LABEL, Component.text(message));
     }
 
     public static void field(CommandSender sender, String label, String value) {
-        sender.sendMessage(Component.text(label + ": ", NamedTextColor.GRAY)
-                .append(Component.text(value == null ? "(not set)" : value, NamedTextColor.WHITE)));
+        ChatKind.INFO.send(sender, LABEL, Component.text(label + ": ")
+                .append(Component.text(value == null ? "(not set)" : value, TextColor.color(0x7EC8E3))));
     }
 
     public static String date(long millis) {
@@ -36,7 +37,7 @@ public class Feedback {
     }
 
     public static void flag(CommandSender sender, String label, boolean value) {
-        sender.sendMessage(Component.text(label + ": ", NamedTextColor.GRAY)
-                .append(Component.text(value ? "yes" : "no", value ? NamedTextColor.GREEN : NamedTextColor.RED)));
+        ChatKind.INFO.send(sender, LABEL, Component.text(label + ": ")
+                .append(Component.text(value ? "yes" : "no", TextColor.color(value ? 0x80FF80 : 0xFF8080))));
     }
 }

@@ -6,7 +6,7 @@ import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.format.TextColor;
 import net.mysterria.stuff.config.models.JoinSound;
 import net.mysterria.stuff.domain.joinmessage.model.JoinMessageSession;
 import net.mysterria.stuff.domain.joinmessage.model.MessageEntry;
@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.mysterria.stuff.util.text.ChatKind;
 
 @RequiredArgsConstructor
 public class JoinMessageSessionService {
@@ -32,6 +33,9 @@ public class JoinMessageSessionService {
     private static final String COMMAND = "/mysterriastuff joinmsg ";
     private static final int MAX_PAIRS = 3;
     private static final String NO_SOUND = "none";
+    private static final TextColor VALUE = TextColor.color(0x7EC8E3);
+    private static final TextColor YES = TextColor.color(0x80FF80);
+    private static final TextColor NO = TextColor.color(0xFF8080);
 
     private final JoinMessageStore store;
     private final JoinSoundService sounds;
@@ -45,7 +49,7 @@ public class JoinMessageSessionService {
 
     public void start(Player player) {
         if (isInSession(player)) {
-            player.sendMessage(token.message("already-in-session"));
+            token.send(player, ChatKind.WARNING, "already-in-session");
             return;
         }
         if (token.takeOne(player)) {
@@ -55,14 +59,14 @@ public class JoinMessageSessionService {
 
     public void startFree(Player player) {
         if (isInSession(player)) {
-            player.sendMessage(token.message("already-in-session"));
+            token.send(player, ChatKind.WARNING, "already-in-session");
             return;
         }
         MessageEntry entry = store.resolveEntry(player);
         if (entry == null || entry.isEmpty()) {
-            player.sendMessage(token.message("change-needs-item"));
+            token.send(player, ChatKind.WARNING, "change-needs-item");
         } else if (entry.nextFreeChange() > System.currentTimeMillis()) {
-            player.sendMessage(token.message("change-on-cooldown", "date", Feedback.date(entry.nextFreeChange())));
+            token.send(player, ChatKind.WARNING, "change-on-cooldown", "date", Feedback.date(entry.nextFreeChange()));
         } else {
             begin(player, true, "change-start");
         }
@@ -76,32 +80,31 @@ public class JoinMessageSessionService {
         switch (session.getStep()) {
             case AWAITING_JOIN -> {
                 if (!message.contains(JoinMessageStore.PLACEHOLDER)) {
-                    player.sendMessage(token.message("join-missing-placeholder"));
+                    token.send(player, ChatKind.WARNING, "join-missing-placeholder");
                     return;
                 }
                 session.setJoinMessage(message);
                 session.setStep(SessionStep.AWAITING_QUIT);
-                player.sendMessage(token.message("join-received"));
-                player.sendMessage(Component.empty());
-                player.sendMessage(token.message("quit-prompt"));
-                player.sendMessage(buttons(cancelButton()));
+                token.send(player, ChatKind.INFO, "join-received");
+                token.send(player, ChatKind.INFO, "quit-prompt");
+                sendRow(player, cancelButton());
             }
             case AWAITING_QUIT -> {
                 if (!message.contains(JoinMessageStore.PLACEHOLDER)) {
-                    player.sendMessage(token.message("quit-missing-placeholder"));
+                    token.send(player, ChatKind.WARNING, "quit-missing-placeholder");
                     return;
                 }
                 session.getPairs().add(new MessagePair(session.getJoinMessage(), message));
-                player.sendMessage(token.message("quit-received"));
+                token.send(player, ChatKind.INFO, "quit-received");
                 if (session.getPairs().size() < MAX_PAIRS) {
                     offerAnother(player, session);
                 } else {
                     offerSounds(player, session);
                 }
             }
-            case CHOOSING_NEXT -> player.sendMessage(token.message("another-use-buttons"));
-            case CHOOSING_SOUND -> player.sendMessage(soundUsage());
-            case AWAITING_CONFIRMATION -> player.sendMessage(token.message("use-buttons"));
+            case CHOOSING_NEXT -> token.send(player, ChatKind.WARNING, "another-use-buttons");
+            case CHOOSING_SOUND -> sendSoundUsage(player);
+            case AWAITING_CONFIRMATION -> token.send(player, ChatKind.WARNING, "use-buttons");
         }
     }
 
@@ -111,7 +114,7 @@ public class JoinMessageSessionService {
             return;
         }
         if (session.getStep() != SessionStep.CHOOSING_NEXT) {
-            player.sendMessage(token.message("not-ready-to-confirm"));
+            token.send(player, ChatKind.WARNING, "not-ready-to-confirm");
             return;
         }
         session.setStep(SessionStep.AWAITING_JOIN);
@@ -125,7 +128,7 @@ public class JoinMessageSessionService {
         }
         boolean betweenPairs = session.getStep() == SessionStep.CHOOSING_NEXT || session.getStep() == SessionStep.AWAITING_JOIN;
         if (session.getPairs().isEmpty() || !betweenPairs) {
-            player.sendMessage(token.message("not-ready-to-confirm"));
+            token.send(player, ChatKind.WARNING, "not-ready-to-confirm");
             return;
         }
         offerSounds(player, session);
@@ -138,7 +141,7 @@ public class JoinMessageSessionService {
         }
         JoinSound sound = sounds.find(id);
         if (sound == null) {
-            player.sendMessage(soundUsage());
+            sendSoundUsage(player);
             return;
         }
         sounds.play(player, sound);
@@ -151,7 +154,7 @@ public class JoinMessageSessionService {
         }
         JoinSound sound = sounds.find(id);
         if (sound == null && !id.equalsIgnoreCase(NO_SOUND)) {
-            player.sendMessage(soundUsage());
+            sendSoundUsage(player);
             return;
         }
         session.setSound(sound == null ? null : sound.getId());
@@ -165,16 +168,16 @@ public class JoinMessageSessionService {
             return;
         }
         if (session.getStep() != SessionStep.AWAITING_CONFIRMATION) {
-            player.sendMessage(token.message("not-ready-to-confirm"));
+            token.send(player, ChatKind.WARNING, "not-ready-to-confirm");
             return;
         }
         sessions.remove(player.getUniqueId());
         store.replaceMessages(player, session.getPairs(), session.getSound(), session.isFree()).thenAccept(saved -> {
             if (saved) {
-                player.sendMessage(token.message("success"));
+                token.send(player, ChatKind.INFO, "success");
                 player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
             } else if (session.isFree()) {
-                player.sendMessage(token.message("change-write-error"));
+                token.send(player, ChatKind.WARNING, "change-write-error");
             } else {
                 refundFailed(player.getUniqueId());
             }
@@ -188,7 +191,7 @@ public class JoinMessageSessionService {
             owed.merge(id, 1, Integer::sum);
             return;
         }
-        player.sendMessage(token.message("write-error"));
+        token.send(player, ChatKind.WARNING, "write-error");
         refund(player);
     }
 
@@ -205,7 +208,7 @@ public class JoinMessageSessionService {
             return;
         }
         sessions.remove(player.getUniqueId());
-        player.sendMessage(token.message("session-cancelled"));
+        token.send(player, ChatKind.INFO, "session-cancelled");
         if (!session.isFree()) {
             refund(player);
         }
@@ -218,7 +221,7 @@ public class JoinMessageSessionService {
         }
         session.setStep(SessionStep.AWAITING_JOIN);
         session.getPairs().clear();
-        player.sendMessage(token.message("session-restarted"));
+        token.send(player, ChatKind.INFO, "session-restarted");
         promptJoin(player, session);
     }
 
@@ -236,108 +239,101 @@ public class JoinMessageSessionService {
     private void begin(Player player, boolean free, String greeting) {
         JoinMessageSession session = new JoinMessageSession(free);
         sessions.put(player.getUniqueId(), session);
-        player.sendMessage(Component.empty());
-        player.sendMessage(token.message(greeting));
+        token.send(player, ChatKind.INFO, greeting);
         promptJoin(player, session);
     }
 
     private JoinMessageSession current(Player player) {
         JoinMessageSession session = sessions.get(player.getUniqueId());
         if (session == null) {
-            player.sendMessage(token.message("no-active-session"));
+            token.send(player, ChatKind.WARNING, "no-active-session");
         }
         return session;
     }
 
     private void promptJoin(Player player, JoinMessageSession session) {
-        player.sendMessage(Component.empty());
-        player.sendMessage(token.message("pair-header", "number", String.valueOf(session.getPairs().size() + 1),
-                "max", String.valueOf(MAX_PAIRS)));
-        player.sendMessage(token.message("join-prompt"));
-        player.sendMessage(token.message("format-info"));
-        player.sendMessage(session.getPairs().isEmpty() ? buttons(cancelButton()) : buttons(finishButton(), cancelButton()));
+        token.send(player, ChatKind.INFO, "pair-header", "number", String.valueOf(session.getPairs().size() + 1),
+                "max", String.valueOf(MAX_PAIRS));
+        token.send(player, ChatKind.INFO, "join-prompt");
+        token.send(player, ChatKind.INFO, "format-info");
+        if (session.getPairs().isEmpty()) {
+            sendRow(player, cancelButton());
+        } else {
+            sendRow(player, finishButton(), cancelButton());
+        }
     }
 
     private void offerAnother(Player player, JoinMessageSession session) {
         session.setStep(SessionStep.CHOOSING_NEXT);
-        player.sendMessage(Component.empty());
-        player.sendMessage(token.message("another-prompt", "count", String.valueOf(session.getPairs().size()),
-                "max", String.valueOf(MAX_PAIRS)));
-        player.sendMessage(buttons(
-                button("[+ Add another]", NamedTextColor.AQUA, "another", "Write one more join and quit message"),
-                finishButton(), cancelButton()));
+        token.send(player, ChatKind.INFO, "another-prompt", "count", String.valueOf(session.getPairs().size()),
+                "max", String.valueOf(MAX_PAIRS));
+        sendRow(player, button("[+ Add another]", VALUE, "another", "Write one more join and quit message"),
+                finishButton(), cancelButton());
     }
 
     private void offerSounds(Player player, JoinMessageSession session) {
         session.setStep(SessionStep.CHOOSING_SOUND);
-        player.sendMessage(Component.empty());
-        player.sendMessage(token.message("sound-prompt", "minutes", String.valueOf(sounds.cooldownMinutes())));
+        token.send(player, ChatKind.INFO, "sound-prompt", "minutes", String.valueOf(sounds.cooldownMinutes()));
         for (JoinSound sound : sounds.sounds()) {
-            player.sendMessage(buttons(
-                    button("[▶ Listen]", NamedTextColor.YELLOW, "listen " + sound.getId(), "Only you hear it"),
-                    button("[✓ Choose]", NamedTextColor.GREEN, "sound " + sound.getId(), "Use this sound"),
-                    Component.text(sound.getName(), NamedTextColor.GRAY)));
+            sendRow(player, button("[▶ Listen]", VALUE, "listen " + sound.getId(), "Only you hear it"),
+                    button("[✓ Choose]", YES, "sound " + sound.getId(), "Use this sound"),
+                    Component.text(sound.getName()));
         }
-        player.sendMessage(buttons(
-                button("[No sound]", NamedTextColor.WHITE, "sound " + NO_SOUND, "Join without a sound"), cancelButton()));
+        sendRow(player, button("[No sound]", VALUE, "sound " + NO_SOUND, "Join without a sound"), cancelButton());
     }
 
     private boolean canChooseSound(Player player, JoinMessageSession session) {
         if (session.getStep() == SessionStep.CHOOSING_SOUND || session.getStep() == SessionStep.AWAITING_CONFIRMATION) {
             return true;
         }
-        player.sendMessage(token.message("not-ready-for-sound"));
+        token.send(player, ChatKind.WARNING, "not-ready-for-sound");
         return false;
     }
 
-    private Component soundUsage() {
-        return token.message("sound-use-buttons", "sounds", String.join(", ", sounds.ids()));
+    private void sendSoundUsage(Player player) {
+        token.send(player, ChatKind.WARNING, "sound-use-buttons", "sounds", String.join(", ", sounds.ids()));
     }
 
     private void showPreview(Player player, JoinMessageSession session, JoinSound sound) {
-        player.sendMessage(Component.empty());
-        player.sendMessage(token.message("preview-header"));
+        token.send(player, ChatKind.INFO, "preview-header");
         List<MessagePair> pairs = session.getPairs();
         for (int i = 0; i < pairs.size(); i++) {
             String number = pairs.size() == 1 ? "" : " " + (i + 1);
-            player.sendMessage(previewLine("Join" + number + ": ", pairs.get(i).getJoin(), player));
-            player.sendMessage(previewLine("Quit" + number + ": ", pairs.get(i).getQuit(), player));
+            sendRow(player, previewLine("Join" + number + ": ", pairs.get(i).getJoin(), player));
+            sendRow(player, previewLine("Quit" + number + ": ", pairs.get(i).getQuit(), player));
         }
-        player.sendMessage(Component.text("Sound: ", NamedTextColor.GRAY)
-                .append(Component.text(sound == null ? "none" : sound.getName(), NamedTextColor.WHITE)));
-        player.sendMessage(Component.empty());
-        player.sendMessage(token.message(session.isFree() ? "change-confirm-prompt" : "confirm-prompt"));
-        player.sendMessage(buttons(
-                button("[✓ Confirm]", NamedTextColor.GREEN, "confirm", "Save these messages"),
-                button("[↻ Restart]", NamedTextColor.YELLOW, "restart", "Write everything again"),
-                cancelButton()));
+        sendRow(player, Component.text("Sound: ").append(Component.text(sound == null ? "none" : sound.getName(), VALUE)));
+        token.send(player, ChatKind.INFO, session.isFree() ? "change-confirm-prompt" : "confirm-prompt");
+        sendRow(player, button("[✓ Confirm]", YES, "confirm", "Save these messages"),
+                button("[↻ Restart]", VALUE, "restart", "Write everything again"),
+                cancelButton());
     }
 
     private Component previewLine(String label, String message, Player player) {
-        return Component.text(label, NamedTextColor.GRAY)
+        return Component.text(label)
                 .append(AdventureUtil.parsePlayerText(message.replace(JoinMessageStore.PLACEHOLDER, player.getName())));
     }
 
     private void refund(Player player) {
         ItemDelivery.give(player, token.create(1));
-        player.sendMessage(token.message("token-refunded"));
+        token.send(player, ChatKind.REWARD, "token-refunded");
     }
 
     private Component finishButton() {
-        return button("[✓ Finish]", NamedTextColor.GREEN, "finish", "Go on to the join sound");
+        return button("[✓ Finish]", YES, "finish", "Go on to the join sound");
     }
 
     private Component cancelButton() {
-        return button("[✗ Cancel]", NamedTextColor.RED, "cancel", "Stop and change nothing");
+        return button("[✗ Cancel]", NO, "cancel", "Stop and change nothing");
     }
 
-    private Component button(String label, NamedTextColor color, String action, String hover) {
-        return Component.text(label, color, TextDecoration.BOLD)
+    private Component button(String label, TextColor color, String action, String hover) {
+        return Component.text(label, color)
                 .clickEvent(ClickEvent.runCommand(COMMAND + action))
                 .hoverEvent(HoverEvent.showText(Component.text(hover + "\nor type " + COMMAND + action, NamedTextColor.GRAY)));
     }
 
-    private Component buttons(Component... buttons) {
-        return Component.join(JoinConfiguration.separator(Component.text("  ")), buttons);
+    private void sendRow(Player player, Component... parts) {
+        ChatKind.INFO.send(player, token.getChatLabel(), Component.join(JoinConfiguration.separator(Component.text("  ")), parts));
     }
 }

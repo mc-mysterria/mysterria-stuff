@@ -15,7 +15,8 @@ public class TokenSettings {
     private List<String> itemLore;
     private Map<String, String> messages;
 
-    public Component message(String key, String... placeholders) {
+    /** One component per line of chat, since every line carries its own label. */
+    public List<Component> message(String key, String... placeholders) {
         String text = messages.get(key);
         if (text == null) {
             throw new IllegalStateException("Missing token message: " + key);
@@ -23,6 +24,6 @@ public class TokenSettings {
         for (int i = 0; i + 1 < placeholders.length; i += 2) {
             text = text.replace("{" + placeholders[i] + "}", placeholders[i + 1]);
         }
-        return AdventureUtil.parseItemText(text);
+        return text.lines().map(AdventureUtil::parseItemText).toList();
     }
 }

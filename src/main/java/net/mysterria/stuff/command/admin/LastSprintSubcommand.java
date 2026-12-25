@@ -12,6 +12,9 @@ import org.bukkit.entity.Player;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.kyori.adventure.text.Component;
+import net.mysterria.stuff.domain.lastsprint.listener.LastSprintJoinListener;
+import net.mysterria.stuff.util.text.ChatKind;
 
 @RequiredArgsConstructor
 public class LastSprintSubcommand extends Subcommand {
@@ -78,7 +81,7 @@ public class LastSprintSubcommand extends Subcommand {
                 } else {
                     service.giveKit(target).thenAccept(given -> {
                         if (given) {
-                            Feedback.success(target, "You received the Last Sprint starter kit.");
+                            ChatKind.REWARD.send(target, LastSprintJoinListener.CHAT_LABEL, Component.text("A starter kit is in your inventory."));
                             Feedback.success(sender, "Gave the Last Sprint kit to " + target.getName() + ".");
                             PrettyLogger.info(sender.getName() + " gave the Last Sprint kit to " + target.getName());
                         } else {

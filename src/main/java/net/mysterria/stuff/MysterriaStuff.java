@@ -179,7 +179,7 @@ public class MysterriaStuff extends JavaPlugin {
             return;
         }
         HMCWraps hmcWraps = (HMCWraps) getServer().getPluginManager().getPlugin("HMCWraps");
-        TokenItem token = new TokenItem(List.of(new NamespacedKey(this, "universal_token")), configManager::getUniversalToken);
+        TokenItem token = new TokenItem("Wrap Token", List.of(new NamespacedKey(this, "universal_token")), configManager::getUniversalToken);
         wrapCategories = new WrapCategoryService(this);
         WrapExchangeMenu menu = new WrapExchangeMenu(this, hmcWraps, configManager, token, wrapCategories);
         register(new UniversalTokenListener(token, menu));
@@ -188,7 +188,7 @@ public class MysterriaStuff extends JavaPlugin {
     }
 
     private void enableJoinMessages() {
-        TokenItem token = new TokenItem(List.of(new NamespacedKey(this, "joinmsg_token"),
+        TokenItem token = new TokenItem("Join Message", List.of(new NamespacedKey(this, "joinmsg_token"),
                 new NamespacedKey(this, "chatcontrol_token")), configManager::getJoinMessageToken);
         joinMessageStore = new JoinMessageStore(this, files);
         JoinSoundService joinSounds = new JoinSoundService(configManager::getJoinSounds);

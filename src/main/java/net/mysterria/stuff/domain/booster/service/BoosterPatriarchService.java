@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import dev.ua.ikeepcalm.coi.api.CircleOfImaginationApi;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.mysterria.stuff.config.models.BoosterSettings;
 import net.mysterria.stuff.util.file.FileQueue;
 import net.mysterria.stuff.util.log.PrettyLogger;
@@ -31,9 +30,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import net.mysterria.stuff.util.text.ChatKind;
 
 public class BoosterPatriarchService {
 
+    private static final String CHAT_LABEL = "Booster";
     private static final String PATRIARCH = "patriarch";
     private static final String GRANT_SOURCE = "mysterria-stuff:discord-boost";
     private static final String BYPASS_PERMISSION = "mysterriastuff.patriarch.bypass";
@@ -169,9 +170,9 @@ public class BoosterPatriarchService {
         if (saved != null) {
             pendingSequences.remove(player.getUniqueId());
             saveSnapshots();
-            player.sendMessage(Component.text("Your Patriarch boon is back at sequence " + saved + ".", NamedTextColor.GOLD));
+            ChatKind.FATE.send(player, CHAT_LABEL, Component.text("Your Patriarch boon is back at Sequence " + saved + "."));
         } else {
-            player.sendMessage(Component.text("Thank you for boosting! You have been granted the Patriarch boon.", NamedTextColor.GOLD));
+            ChatKind.FATE.send(player, CHAT_LABEL, Component.text("Thank you for boosting! You now have the Patriarch boon at Sequence 9."));
         }
         return true;
     }
@@ -210,7 +211,7 @@ public class BoosterPatriarchService {
     private boolean revoke(Player player, String reason) {
         boolean removed = coi.progression().removePathway(player.getUniqueId(), PATRIARCH, GRANT_SOURCE);
         if (removed) {
-            player.sendMessage(Component.text("Your Patriarch boon was removed: " + reason + ".", NamedTextColor.RED));
+            ChatKind.WARNING.send(player, CHAT_LABEL, Component.text("Your Patriarch boon was removed: " + reason + "."));
         } else {
             PrettyLogger.warn("Could not remove Patriarch from " + player.getName());
         }

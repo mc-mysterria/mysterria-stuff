@@ -12,6 +12,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
+import net.kyori.adventure.text.Component;
+import net.mysterria.stuff.util.text.ChatKind;
 
 /** /cosmetics opens the wardrobe, /cosmetics off takes everything off. /cosmetics showcase [kind|off], for staff, stands copies of the player side by side; showcase film [kind] shows them one after another for a recording. */
 @RequiredArgsConstructor
@@ -55,12 +57,12 @@ public class CosmeticsCommand implements TabExecutor {
             usage(player, FILM + " ");
             return;
         }
-        player.sendRichMessage("<gold>Filming starts in 6 seconds</gold> <gray>and takes up to %d:%02d. Press F1, start recording and stand still. Stop early with /cosmetics showcase off."
-                .formatted(seconds / 60, seconds % 60));
+        ChatKind.INFO.send(player, WardrobeMenu.CHAT_LABEL, Component.text("Filming starts in 6 seconds and takes up to %d:%02d. Press F1, start recording and stand still. Stop early with /cosmetics showcase off."
+                .formatted(seconds / 60, seconds % 60)));
     }
 
     private void usage(Player player, String word) {
-        player.sendRichMessage("<red>/cosmetics showcase " + word + String.join("|", showcase.choices()));
+        ChatKind.WARNING.send(player, WardrobeMenu.CHAT_LABEL, Component.text("Usage: /cosmetics showcase " + word + String.join("|", showcase.choices())));
     }
 
     @Override

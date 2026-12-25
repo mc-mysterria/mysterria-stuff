@@ -1,7 +1,6 @@
 package net.mysterria.stuff.domain.chat.model.source;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.mysterria.stuff.domain.chat.model.ParsedShortcut;
 
 public enum ShortcutRejection {
@@ -9,8 +8,8 @@ public enum ShortcutRejection {
     MISSING_ARGUMENTS {
         @Override
         public Component describe(ParsedShortcut parsed) {
-            return Component.text("Usage: !" + parsed.getTypedAlias() + " "
-                    + parsed.getShortcut().getArgumentHint(), NamedTextColor.RED);
+            return Component.text("Add your message: !" + parsed.getTypedAlias() + " "
+                    + parsed.getShortcut().getArgumentHint());
         }
     },
 
@@ -18,7 +17,7 @@ public enum ShortcutRejection {
         @Override
         public Component describe(ParsedShortcut parsed) {
             return Component.text("!" + parsed.getTypedAlias()
-                    + " was not sent: the message contains unsupported characters.", NamedTextColor.RED);
+                    + " was not sent: the message contains unsupported characters.");
         }
     };
 

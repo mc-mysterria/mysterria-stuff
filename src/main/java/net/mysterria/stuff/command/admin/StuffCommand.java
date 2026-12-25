@@ -20,6 +20,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.mysterria.stuff.util.text.ChatKind;
 
 public class StuffCommand implements TabExecutor {
 
@@ -80,14 +81,14 @@ public class StuffCommand implements TabExecutor {
         }
         subcommands.values().forEach(subcommand -> entries.putAll(subcommand.help(sender)));
 
-        sender.sendMessage(Component.text("MysterriaStuff", TextColor.color(0xAA55FF), TextDecoration.BOLD));
-        entries.forEach((usage, description) -> sender.sendMessage(Component.text(usage, NamedTextColor.AQUA)
+        Feedback.info(sender, "MysterriaStuff commands:");
+        entries.forEach((usage, description) -> ChatKind.INFO.send(sender, Feedback.LABEL, Component.text(usage, TextColor.color(0x7EC8E3))
                 .clickEvent(ClickEvent.suggestCommand(usage.replaceAll(" [<\\[].*", " ")))
-                .append(Component.text(" - " + description, NamedTextColor.GRAY))));
+                .append(Component.text(" · " + description, TextColor.color(0xD4C0F0)))));
     }
 
     private void info(CommandSender sender) {
-        sender.sendMessage(Component.text("MysterriaStuff " + plugin.getPluginMeta().getVersion(), TextColor.color(0xAA55FF), TextDecoration.BOLD));
+        Feedback.field(sender, "MysterriaStuff", plugin.getPluginMeta().getVersion());
         Feedback.flag(sender, "Debug logging", PrettyLogger.isDebugMode());
         Feedback.field(sender, "Active features", String.join(", ", plugin.getActiveFeatures()));
     }
@@ -123,7 +124,7 @@ public class StuffCommand implements TabExecutor {
             return;
         }
         ItemStack item = player.getInventory().getItemInMainHand();
-        sender.sendMessage(Component.text("Click to copy " + item.getType().getKey().getKey() + " as Base64", NamedTextColor.GREEN, TextDecoration.UNDERLINED)
+        ChatKind.INFO.send(sender, Feedback.LABEL, Component.text("Click to copy " + item.getType().getKey().getKey() + " as Base64", NamedTextColor.GREEN, TextDecoration.UNDERLINED)
                 .clickEvent(ClickEvent.copyToClipboard(Base64.getEncoder().encodeToString(item.serializeAsBytes()))));
     }
 }

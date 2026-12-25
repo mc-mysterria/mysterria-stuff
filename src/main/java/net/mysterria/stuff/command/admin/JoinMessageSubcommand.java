@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import net.mysterria.stuff.util.text.ChatKind;
 
 @RequiredArgsConstructor
 public class JoinMessageSubcommand extends Subcommand {
@@ -91,7 +92,7 @@ public class JoinMessageSubcommand extends Subcommand {
                 if (player.hasPermission(MONTHLY_PERMISSION)) {
                     sessions.startFree(player);
                 } else {
-                    player.sendMessage(token.message("change-no-permission"));
+                    token.send(player, ChatKind.WARNING, "change-no-permission");
                 }
             }
             case "another" -> sessions.another(player);
@@ -120,7 +121,7 @@ public class JoinMessageSubcommand extends Subcommand {
             return;
         }
         ItemDelivery.give(target, token.create(amount));
-        target.sendMessage(token.message("token-received", "amount", String.valueOf(amount)));
+        token.send(target, ChatKind.REWARD, "token-received", "amount", String.valueOf(amount));
         Feedback.success(sender, "Gave " + target.getName() + " " + amount + " Custom Message Token(s).");
         PrettyLogger.info(sender.getName() + " gave " + target.getName() + " " + amount + " Custom Message Token(s)");
     }
@@ -221,7 +222,7 @@ public class JoinMessageSubcommand extends Subcommand {
         Feedback.info(sender, "Custom join/quit messages (" + entries.size() + "):");
         entries.stream()
                 .sorted(Comparator.comparing(entry -> entry.getName().toLowerCase()))
-                .forEach(entry -> sender.sendMessage(Component.text("  • ", NamedTextColor.DARK_GRAY)
+                .forEach(entry -> ChatKind.INFO.send(sender, Feedback.LABEL, Component.text("• ", NamedTextColor.DARK_GRAY)
                         .append(Component.text(entry.getName(), entry.isPending() ? NamedTextColor.GRAY : NamedTextColor.AQUA))
                         .append(Component.text(entry.isPending() ? " (pending)" : "", NamedTextColor.DARK_GRAY))));
     }

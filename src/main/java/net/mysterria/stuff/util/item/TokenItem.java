@@ -1,7 +1,6 @@
 package net.mysterria.stuff.util.item;
 
 import lombok.RequiredArgsConstructor;
-import net.kyori.adventure.text.Component;
 import net.mysterria.stuff.config.models.TokenSettings;
 import net.mysterria.stuff.util.text.AdventureUtil;
 import org.bukkit.Material;
@@ -12,10 +11,14 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
 import java.util.function.Supplier;
+import lombok.Getter;
+import net.mysterria.stuff.util.text.ChatKind;
 
 @RequiredArgsConstructor
 public class TokenItem {
 
+    @Getter
+    private final String chatLabel;
     private final List<NamespacedKey> keys;
     private final Supplier<TokenSettings> settings;
 
@@ -29,8 +32,8 @@ public class TokenItem {
         return token;
     }
 
-    public Component message(String key, String... placeholders) {
-        return settings.get().message(key, placeholders);
+    public void send(Player player, ChatKind kind, String key, String... placeholders) {
+        settings.get().message(key, placeholders).forEach(line -> kind.send(player, chatLabel, line));
     }
 
     public boolean matches(ItemStack item) {
