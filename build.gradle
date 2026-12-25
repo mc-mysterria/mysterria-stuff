@@ -28,6 +28,10 @@ repositories {
         content { includeGroupAndSubgroups 'me.libraryaddict' }
     }
     maven {
+        url = 'https://repo.jsinco.dev/releases/'
+        content { includeGroup 'com.dre.brewery' }
+    }
+    maven {
         url = 'https://nexus.scarsz.me/content/groups/public/'
         content { includeGroup 'com.discordsrv' }
     }
@@ -40,6 +44,7 @@ dependencies {
     compileOnly 'de.skyslycer.hmcwraps:api:1.7.0'
     compileOnly 'it.pino.zelchat:zelchat-api:2.0.0-pre-27'
     compileOnly 'com.discordsrv:discordsrv:1.30.5'
+    compileOnly('com.dre.brewery:BreweryX:3.7.0') { transitive = false }
     compileOnly 'net.luckperms:api:5.5'
     compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
     compileOnly('io.github.alexdev03:unlimitednametags-api:2.0.0') { transitive = false }

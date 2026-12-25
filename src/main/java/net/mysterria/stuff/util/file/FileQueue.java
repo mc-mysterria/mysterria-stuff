@@ -9,6 +9,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -25,6 +26,18 @@ public class FileQueue {
      */
     public CompletableFuture<Boolean> save(File file, YamlConfiguration yaml) {
         return CompletableFuture.supplyAsync(() -> write(file.toPath(), yaml), thread);
+    }
+
+    /** Adds a line to a log. */
+    public void append(File file, String line) {
+        thread.execute(() -> {
+            try {
+                Files.createDirectories(file.toPath().getParent());
+                Files.writeString(file.toPath(), line + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } catch (IOException e) {
+                PrettyLogger.error("Could not write to " + file.getName() + ": " + e.getMessage());
+            }
+        });
     }
 
     /** Reads a file after the writes queued so far. */

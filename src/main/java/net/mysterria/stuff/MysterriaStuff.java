@@ -31,6 +31,7 @@ import net.mysterria.stuff.domain.cosmetic.service.CosmeticOwnership;
 import net.mysterria.stuff.domain.cosmetic.service.SceneService;
 import net.mysterria.stuff.domain.cosmetic.service.Showcase;
 import net.mysterria.stuff.domain.cosmetic.service.Wardrobe;
+import net.mysterria.stuff.domain.drunk.listener.DrunkLogListener;
 import net.mysterria.stuff.domain.entity.listener.CamelAiListener;
 import net.mysterria.stuff.domain.entity.listener.SkeletonHorseListener;
 import net.mysterria.stuff.domain.joinmessage.listener.JoinMessageSessionListener;
@@ -51,6 +52,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -105,6 +107,11 @@ public class MysterriaStuff extends JavaPlugin {
             register(new ZelChatLifecycleListener(chatShortcuts));
             chatShortcuts.scheduleRegistration();
             activeFeatures.add("chat shortcuts");
+        }
+
+        if (getServer().getPluginManager().isPluginEnabled("BreweryX")) {
+            register(new DrunkLogListener(new File(getDataFolder(), "drunk-log"), files));
+            activeFeatures.add("drunk log");
         }
 
         StuffCommand command = new StuffCommand(this, subcommands);
