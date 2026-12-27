@@ -35,6 +35,7 @@ import net.mysterria.stuff.domain.drunk.listener.DrunkLogListener;
 import net.mysterria.stuff.domain.entity.listener.CamelAiListener;
 import net.mysterria.stuff.domain.entity.listener.PlayerSearchListener;
 import net.mysterria.stuff.domain.entity.listener.SkeletonHorseListener;
+import net.mysterria.stuff.domain.inventory.SlotMemory;
 import net.mysterria.stuff.domain.joinmessage.listener.JoinMessageSessionListener;
 import net.mysterria.stuff.domain.joinmessage.listener.JoinQuitMessageListener;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageSessionService;
@@ -83,6 +84,7 @@ public class MysterriaStuff extends JavaPlugin {
         CamelAiListener camelAi = new CamelAiListener(this);
         register(camelAi, new SkeletonHorseListener(), new PlayerSearchListener());
         camelAi.restoreAlreadyLoadedCamels();
+        getServer().getScheduler().runTaskTimer(this, new SlotMemory(), 1L, 1L);
 
         CircleOfImaginationApi coi = loadCoi();
         if (features.isBoosterPatriarch()) {
