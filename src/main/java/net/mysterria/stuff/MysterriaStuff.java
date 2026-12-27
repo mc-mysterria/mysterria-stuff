@@ -33,6 +33,7 @@ import net.mysterria.stuff.domain.cosmetic.service.Showcase;
 import net.mysterria.stuff.domain.cosmetic.service.Wardrobe;
 import net.mysterria.stuff.domain.drunk.listener.DrunkLogListener;
 import net.mysterria.stuff.domain.entity.listener.CamelAiListener;
+import net.mysterria.stuff.domain.entity.listener.PlayerSearchListener;
 import net.mysterria.stuff.domain.entity.listener.SkeletonHorseListener;
 import net.mysterria.stuff.domain.joinmessage.listener.JoinMessageSessionListener;
 import net.mysterria.stuff.domain.joinmessage.listener.JoinQuitMessageListener;
@@ -80,7 +81,7 @@ public class MysterriaStuff extends JavaPlugin {
         Features features = configManager.getFeatures();
 
         CamelAiListener camelAi = new CamelAiListener(this);
-        register(camelAi, new SkeletonHorseListener());
+        register(camelAi, new SkeletonHorseListener(), new PlayerSearchListener());
         camelAi.restoreAlreadyLoadedCamels();
 
         CircleOfImaginationApi coi = loadCoi();

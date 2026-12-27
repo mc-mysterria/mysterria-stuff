@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'com.gradleup.shadow' version '9.4.2'
     id 'xyz.jpenilla.run-paper' version '3.0.2'
+    id 'io.papermc.paperweight.userdev' version '2.0.0-beta.23'
 }
 
 group = 'net.mysterria.stuff'
@@ -39,7 +40,7 @@ repositories {
 
 dependencies {
     implementation 'dev.triumphteam:triumph-gui-paper:3.1.13'
-    compileOnly 'io.papermc.paper:paper-api:26.4.build.+'
+    paperweight.paperDevBundle('26.4.build.+')
     compileOnly 'dev.ua.ikeepcalm:circle-of-imagination-api:1.6.1-SNAPSHOT'
     compileOnly 'de.skyslycer.hmcwraps:api:1.7.0'
     compileOnly 'it.pino.zelchat:zelchat-api:2.0.0-pre-27'
