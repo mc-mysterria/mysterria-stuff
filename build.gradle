@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'net.mysterria.stuff'
-version = '2.0.1'
+version = '2.0.2'
 
 repositories {
     mavenLocal()
@@ -38,7 +38,14 @@ repositories {
     }
 }
 
+// Signatures of plugins that publish no API jar; the real classes come from their own jars on the server.
+sourceSets {
+    stubs
+}
+
 dependencies {
+    stubsCompileOnly 'io.papermc.paper:paper-api:26.4.build.+'
+    compileOnly sourceSets.stubs.output
     implementation 'dev.triumphteam:triumph-gui-paper:3.1.13'
     paperweight.paperDevBundle('26.4.build.+')
     compileOnly 'dev.ua.ikeepcalm:circle-of-imagination-api:1.6.1-SNAPSHOT'

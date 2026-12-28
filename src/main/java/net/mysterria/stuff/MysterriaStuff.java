@@ -44,6 +44,7 @@ import net.mysterria.stuff.domain.joinmessage.service.JoinSoundService;
 import net.mysterria.stuff.domain.lastsprint.listener.LastSprintJoinListener;
 import net.mysterria.stuff.domain.lastsprint.listener.LastSprintKitMenuListener;
 import net.mysterria.stuff.domain.lastsprint.service.LastSprintService;
+import net.mysterria.stuff.domain.season.listener.SeasonQuestListener;
 import net.mysterria.stuff.domain.wrap.listener.UniversalTokenListener;
 import net.mysterria.stuff.domain.wrap.menu.WrapExchangeMenu;
 import net.mysterria.stuff.domain.wrap.service.WrapCategoryService;
@@ -115,6 +116,11 @@ public class MysterriaStuff extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("BreweryX")) {
             register(new DrunkLogListener(new File(getDataFolder(), "drunk-log"), files));
             activeFeatures.add("drunk log");
+        }
+
+        if (SeasonQuestListener.NEEDS.stream().allMatch(getServer().getPluginManager()::isPluginEnabled)) {
+            register(new SeasonQuestListener(this));
+            activeFeatures.add("season quests");
         }
 
         StuffCommand command = new StuffCommand(this, subcommands);
