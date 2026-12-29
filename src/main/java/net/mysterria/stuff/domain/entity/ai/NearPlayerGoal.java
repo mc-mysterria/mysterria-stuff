@@ -7,7 +7,7 @@ import org.bukkit.entity.Mob;
 
 import java.util.function.BooleanSupplier;
 
-/** The vanilla goal, asked only while a player could be in its range: vanilla tests every player of the world instead. */
+/** The vanilla goal with another way to find its player: vanilla tests every player of the world. */
 @RequiredArgsConstructor
 public class NearPlayerGoal<T extends Mob> implements Goal<T> {
 
@@ -17,10 +17,10 @@ public class NearPlayerGoal<T extends Mob> implements Goal<T> {
 
     @Delegate(excludes = Asked.class)
     private final Goal<T> vanilla;
-    private final BooleanSupplier playerNear;
+    private final BooleanSupplier search;
 
     @Override
     public boolean shouldActivate() {
-        return playerNear.getAsBoolean() && vanilla.shouldActivate();
+        return search.getAsBoolean();
     }
 }
