@@ -11,6 +11,7 @@ import net.mysterria.stuff.command.admin.LastSprintSubcommand;
 import net.mysterria.stuff.command.admin.StuffCommand;
 import net.mysterria.stuff.command.admin.Subcommand;
 import net.mysterria.stuff.command.admin.TokenSubcommand;
+import net.mysterria.stuff.command.player.ChatCommand;
 import net.mysterria.stuff.command.player.CosmeticsCommand;
 import net.mysterria.stuff.config.ConfigManager;
 import net.mysterria.stuff.config.models.Features;
@@ -18,6 +19,7 @@ import net.mysterria.stuff.domain.booster.listener.BoosterJoinListener;
 import net.mysterria.stuff.domain.booster.service.BoosterPatriarchService;
 import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
 import net.mysterria.stuff.domain.chat.service.ChatShortcutService;
+import net.mysterria.stuff.domain.chat.service.ChatTabs;
 import net.mysterria.stuff.domain.cosmetic.listener.CosmeticListener;
 import net.mysterria.stuff.domain.cosmetic.listener.ShowcaseListener;
 import net.mysterria.stuff.domain.cosmetic.listener.WindowListener;
@@ -72,6 +74,8 @@ public class MysterriaStuff extends JavaPlugin {
     private final List<Subcommand> subcommands = new ArrayList<>();
     private final FileQueue files = new FileQueue();
     private ChatShortcutService chatShortcuts;
+    @Getter
+    private ChatTabs chatTabs;
     private WrapCategoryService wrapCategories;
     private JoinMessageStore joinMessageStore;
     private JoinMessageSessionService joinMessageSessions;
@@ -115,6 +119,15 @@ public class MysterriaStuff extends JavaPlugin {
             register(new ZelChatLifecycleListener(chatShortcuts));
             chatShortcuts.scheduleRegistration();
             activeFeatures.add("chat shortcuts");
+        }
+
+        if (features.isChatTabs()) {
+            chatTabs = new ChatTabs(this, files);
+            register(chatTabs);
+            ChatCommand chat = new ChatCommand(chatTabs);
+            getCommand("chat").setExecutor(chat);
+            getCommand("chat").setTabCompleter(chat);
+            activeFeatures.add("chat tabs");
         }
 
         if (getServer().getPluginManager().isPluginEnabled("BreweryX")) {

@@ -13,4 +13,5 @@ public class Features {
     private boolean lastSprint;
     private boolean chatAliases;
     private boolean cosmetics;
+    private boolean chatTabs;
 }

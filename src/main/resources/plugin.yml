@@ -4,7 +4,7 @@ main: net.mysterria.stuff.MysterriaStuff
 api-version: '26.4'
 authors: [ ikeepcalm ]
 description: Small Mysterria gameplay features and integrations
-softdepend: [ HMCWraps, CircleOfImagination, ZelChat, DiscordSRV, LuckPerms, packetevents, PlaceholderAPI, LibsDisguises, UnlimitedNameTags, SuperVanish, BreweryX, BattlePass, VentureToTheSubspace, MysterriaFactions, Raidstorm ]
+softdepend: [ HMCWraps, ViaVersion, floodgate, CircleOfImagination, ZelChat, DiscordSRV, LuckPerms, packetevents, PlaceholderAPI, LibsDisguises, UnlimitedNameTags, SuperVanish, BreweryX, BattlePass, VentureToTheSubspace, MysterriaFactions, Raidstorm ]
 
 commands:
   mysterriastuff:
@@ -14,6 +14,9 @@ commands:
     permission: mysterriastuff.use
   cosmetics:
     description: Choose which of your cosmetics to wear
+  chat:
+    description: Open a chat tab, choose what chat shows, or read your quest notes
+    usage: /<command> [all|chat|quests|groups|news|system|choose|notes]
 
 permissions:
   mysterriastuff.*:
