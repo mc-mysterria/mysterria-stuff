@@ -15,14 +15,10 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.UUID;
 
 /** Counts our own systems for Battle Pass quests: a quest of type "mysterria_dungeon" goes up here. */
 public class SeasonQuestListener extends ExternalActionContainer {
-
-    public static final List<String> NEEDS = List.of("BattlePass", "CircleOfImagination", "VentureToTheSubspace",
-            "MysterriaFactions", "Raidstorm");
 
     public SeasonQuestListener(JavaPlugin plugin) {
         super(plugin, "mysterria");

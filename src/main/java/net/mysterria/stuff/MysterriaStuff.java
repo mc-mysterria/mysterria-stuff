@@ -61,6 +61,10 @@ import java.util.List;
 
 public class MysterriaStuff extends JavaPlugin {
 
+    // not in the listener: loading that class needs BattlePass itself
+    private static final List<String> SEASON_QUESTS_NEED = List.of("BattlePass", "CircleOfImagination", "VentureToTheSubspace",
+            "MysterriaFactions", "Raidstorm");
+
     @Getter
     private ConfigManager configManager;
     @Getter
@@ -118,7 +122,7 @@ public class MysterriaStuff extends JavaPlugin {
             activeFeatures.add("drunk log");
         }
 
-        if (SeasonQuestListener.NEEDS.stream().allMatch(getServer().getPluginManager()::isPluginEnabled)) {
+        if (SEASON_QUESTS_NEED.stream().allMatch(getServer().getPluginManager()::isPluginEnabled)) {
             register(new SeasonQuestListener(this));
             activeFeatures.add("season quests");
         }
