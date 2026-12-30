@@ -46,7 +46,9 @@ public class PlayerSearch {
         if (goal instanceof TemptGoal tempt) {
             // the instance is read live and spares the attribute map lookup on every check
             AttributeInstance range = mob.getAttribute(Attributes.TEMPT_RANGE);
-            return () -> tempted(mob, tempt, range);
+            // the id spreads mobs loaded together over different ticks
+            int[] asked = {mob.getId() >> 1};
+            return () -> tempted(mob, tempt, range, asked);
         }
         if (!(goal instanceof NearestAttackableTargetGoal<?> attack) || TARGET_TYPE.get(attack) != Player.class) {
             return null;
@@ -62,9 +64,13 @@ public class PlayerSearch {
     }
 
     // canUse also counts down the pause after the last treat
-    private boolean tempted(Mob mob, TemptGoal goal, AttributeInstance range) {
+    private boolean tempted(Mob mob, TemptGoal goal, AttributeInstance range, int[] asked) {
         if ((int) CALM_DOWN.get(goal) > 0) {
             return goal.canUse();
+        }
+        // the server asks every other tick; a held treat noticed two ticks later looks the same
+        if ((asked[0]++ & 1) != 0) {
+            return false;
         }
         @SuppressWarnings("unchecked")
         Predicate<ItemStack> tempting = (Predicate<ItemStack>) TEMPTING.get(goal);
