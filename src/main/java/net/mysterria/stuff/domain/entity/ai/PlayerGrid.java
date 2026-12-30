@@ -9,31 +9,33 @@ import java.util.function.Predicate;
 
 public class PlayerGrid<P> {
 
-    private static final int CHUNK = 16;
-    private static final int LARGEST_REACH = 2;
+    private static final int CELL = 32;
+    // an enderman's follow range
+    private static final int LARGEST_RANGE = 64;
 
-    private final Long2ObjectMap<List<P>> chunks = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectMap<List<P>> cells = new Long2ObjectOpenHashMap<>();
     private final List<P> all = new ArrayList<>();
 
     public void clear() {
-        chunks.clear();
+        cells.clear();
         all.clear();
     }
 
     public void add(P player, double x, double z) {
-        chunks.computeIfAbsent(key((int) Math.floor(x / CHUNK), (int) Math.floor(z / CHUNK)), chunk -> new ArrayList<>(2)).add(player);
+        cells.computeIfAbsent(key((int) Math.floor(x / CELL), (int) Math.floor(z / CELL)), cell -> new ArrayList<>(2)).add(player);
         all.add(player);
     }
 
     /** Asks about everybody who may be in range, and some who are not, until one passes. */
     public boolean any(int blockX, int blockZ, double range, Predicate<P> test) {
-        int reach = (int) Math.ceil(range / CHUNK);
-        if (reach > LARGEST_REACH) {
+        int span = (int) Math.ceil(range);
+        if (span > LARGEST_RANGE) {
             return any(all, test);
         }
-        for (int x = (blockX >> 4) - reach; x <= (blockX >> 4) + reach; x++) {
-            for (int z = (blockZ >> 4) - reach; z <= (blockZ >> 4) + reach; z++) {
-                List<P> here = chunks.get(key(x, z));
+        // the asker stands anywhere inside its block, hence one more on the far side
+        for (int x = Math.floorDiv(blockX - span, CELL); x <= Math.floorDiv(blockX + span + 1, CELL); x++) {
+            for (int z = Math.floorDiv(blockZ - span, CELL); z <= Math.floorDiv(blockZ + span + 1, CELL); z++) {
+                List<P> here = cells.get(key(x, z));
                 if (here != null && any(here, test)) {
                     return true;
                 }
@@ -51,7 +53,7 @@ public class PlayerGrid<P> {
         return false;
     }
 
-    private static long key(int chunkX, int chunkZ) {
-        return (long) chunkX << 32 | chunkZ & 0xFFFFFFFFL;
+    private static long key(int cellX, int cellZ) {
+        return (long) cellX << 32 | cellZ & 0xFFFFFFFFL;
     }
 }

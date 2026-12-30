@@ -26,6 +26,20 @@ class NearPlayerGoalTest {
     }
 
     @Test
+    void anEndermanDoesNotAskTheWholeServer() {
+        PlayerGrid<Integer> grid = new PlayerGrid<>();
+        for (int player = 0; player < 200; player++) {
+            grid.add(player, player * 100, 0);
+        }
+        Set<Integer> asked = new HashSet<>();
+        grid.any(1000, 0, 64, player -> {
+            asked.add(player);
+            return false;
+        });
+        assertTrue(asked.equals(Set.of(10)), asked.toString());
+    }
+
+    @Test
     void anAnimalAsksOnlyThePlayersAroundIt() {
         PlayerGrid<Integer> grid = new PlayerGrid<>();
         for (int player = 0; player < 200; player++) {

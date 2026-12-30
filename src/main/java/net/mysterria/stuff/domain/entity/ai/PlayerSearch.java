@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
@@ -43,56 +44,61 @@ public class PlayerSearch {
     /** The search that replaces {@code goal.canUse()}, or null for a goal that looks for no player. */
     public BooleanSupplier of(Mob mob, Goal goal) {
         if (goal instanceof TemptGoal tempt) {
-            return () -> tempted(mob, tempt);
+            // the instance is read live and spares the attribute map lookup on every check
+            AttributeInstance range = mob.getAttribute(Attributes.TEMPT_RANGE);
+            return () -> tempted(mob, tempt, range);
         }
         if (!(goal instanceof NearestAttackableTargetGoal<?> attack) || TARGET_TYPE.get(attack) != Player.class) {
             return null;
         }
+        AttributeInstance range = mob.getAttribute(Attributes.FOLLOW_RANGE);
         if (attack.getClass() == NearestAttackableTargetGoal.class) {
-            return () -> attacks(mob, attack);
+            return () -> attacks(mob, attack, range);
         }
         if (attack.getClass() == ENDERMAN) {
-            return () -> stared(mob, attack);
+            return () -> stared(mob, attack, range);
         }
-        return () -> inRange(mob, followRange(mob), player -> true) && attack.canUse();
+        return () -> inRange(mob, range.getValue(), player -> true) && attack.canUse();
     }
 
     // canUse also counts down the pause after the last treat
-    private boolean tempted(Mob mob, TemptGoal goal) {
+    private boolean tempted(Mob mob, TemptGoal goal, AttributeInstance range) {
         if ((int) CALM_DOWN.get(goal) > 0) {
             return goal.canUse();
         }
         @SuppressWarnings("unchecked")
         Predicate<ItemStack> tempting = (Predicate<ItemStack>) TEMPTING.get(goal);
-        return inRange(mob, mob.getAttributeValue(Attributes.TEMPT_RANGE),
+        return inRange(mob, range.getValue(),
                 player -> tempting.test(player.getMainHandItem()) || tempting.test(player.getOffhandItem())) && goal.canUse();
     }
 
-    private boolean attacks(Mob mob, NearestAttackableTargetGoal<?> goal) {
+    private boolean attacks(Mob mob, NearestAttackableTargetGoal<?> goal, AttributeInstance range) {
         int interval = (int) INTERVAL.get(goal);
         if (interval > 0 && mob.getRandom().nextInt(interval) != 0) {
             return false;
         }
-        LivingEntity target = nearest(mob, (TargetingConditions) CONDITIONS.get(goal), mob.getEyeY());
+        LivingEntity target = nearest(mob, (TargetingConditions) CONDITIONS.get(goal), mob.getEyeY(), range.getValue());
         goal.setTarget(target);
         return target != null;
     }
 
-    private boolean stared(Mob mob, NearestAttackableTargetGoal<?> goal) {
-        Player target = nearest(mob, (TargetingConditions) STARED.get(goal), mob.getY());
+    private boolean stared(Mob mob, NearestAttackableTargetGoal<?> goal, AttributeInstance range) {
+        Player target = nearest(mob, (TargetingConditions) STARED.get(goal), mob.getY(), range.getValue());
         PENDING.set(goal, target);
         return target != null;
     }
 
-    private ServerPlayer nearest(Mob mob, TargetingConditions conditions, double y) {
-        double range = followRange(mob);
+    private ServerPlayer nearest(Mob mob, TargetingConditions conditions, double y, double range) {
         conditions.range(range);
         ServerLevel level = (ServerLevel) mob.level();
         ServerPlayer[] best = new ServerPlayer[1];
+        double[] closest = {Double.MAX_VALUE};
         inRange(mob, range, player -> {
-            if (conditions.test(level, mob, player)
-                    && (best[0] == null || player.distanceToSqr(mob.getX(), y, mob.getZ()) < best[0].distanceToSqr(mob.getX(), y, mob.getZ()))) {
+            // the distance first: the targeting test casts a ray
+            double distance = player.distanceToSqr(mob.getX(), y, mob.getZ());
+            if (distance < closest[0] && conditions.test(level, mob, player)) {
                 best[0] = player;
+                closest[0] = distance;
             }
             return false;
         });
@@ -114,10 +120,6 @@ public class PlayerSearch {
                     .add(((CraftPlayer) player).getHandle(), player.getX(), player.getZ()));
         }
         return grids.get(mob.level().getWorld());
-    }
-
-    private static double followRange(Mob mob) {
-        return mob.getAttributeValue(Attributes.FOLLOW_RANGE);
     }
 
     private static Class<?> type(String name) {
