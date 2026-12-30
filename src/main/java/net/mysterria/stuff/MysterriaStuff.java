@@ -55,6 +55,8 @@ import net.mysterria.stuff.util.item.TokenItem;
 import net.mysterria.stuff.util.log.PrettyLogger;
 import org.bukkit.NamespacedKey;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -66,6 +68,9 @@ public class MysterriaStuff extends JavaPlugin {
     // not in the listener: loading that class needs BattlePass itself
     private static final List<String> SEASON_QUESTS_NEED = List.of("BattlePass", "CircleOfImagination", "VentureToTheSubspace",
             "MysterriaFactions", "Raidstorm");
+
+    private static final List<String> AFK_CHECKS_OF_A_STEP = List.of("EnabledDetections.Look", "EnabledDetections.Move",
+            "MovementMagnitude.Enabled", "Protections.Bump", "Protections.HurtByMob");
 
     @Getter
     private ConfigManager configManager;
@@ -94,6 +99,7 @@ public class MysterriaStuff extends JavaPlugin {
         register(camelAi, new SkeletonHorseListener(), new PlayerSearchListener());
         camelAi.restoreAlreadyLoadedCamels();
         getServer().getScheduler().runTaskTimer(this, new SlotMemory(), 1L, 1L);
+        dropIdleAfkChecks();
 
         CircleOfImaginationApi coi = loadCoi();
         if (features.isBoosterPatriarch()) {
@@ -182,6 +188,16 @@ public class MysterriaStuff extends JavaPlugin {
             cosmetics.load();
             getServer().getOnlinePlayers().forEach(scenes::update);
         }
+    }
+
+    // AFKPlus reads its config at every step of every player, also when no setting needs steps
+    private void dropIdleAfkChecks() {
+        Plugin afkPlus = getServer().getPluginManager().getPlugin("AFKPlus");
+        if (afkPlus == null || AFK_CHECKS_OF_A_STEP.stream().anyMatch(afkPlus.getConfig()::getBoolean)) {
+            return;
+        }
+        PlayerMoveEvent.getHandlerList().unregister(afkPlus);
+        activeFeatures.add("AFKPlus without step checks");
     }
 
     private void enableBoosterPatriarch(CircleOfImaginationApi coi) {
