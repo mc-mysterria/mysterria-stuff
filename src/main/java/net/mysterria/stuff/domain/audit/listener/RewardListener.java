@@ -4,7 +4,6 @@ import dev.ua.ikeepcalm.coi.api.event.RewardGrantEvent;
 import dev.ua.ikeepcalm.coi.api.event.RewardGrantEvent.Kind;
 import net.mysterria.stuff.domain.audit.service.HawkeyeLog;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -16,9 +15,7 @@ public class RewardListener implements Listener {
     public void onReward(RewardGrantEvent event) {
         // meters move all the time and Circle of Imagination keeps their totals
         if (event.getKind() == Kind.METER) return;
-        Player player = Bukkit.getPlayer(event.getPlayer());
-        if (player == null) return;
-        HawkeyeLog.command(player, line(event));
+        HawkeyeLog.command(Bukkit.getOfflinePlayer(event.getPlayer()), line(event));
     }
 
     static String line(RewardGrantEvent event) {
