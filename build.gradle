@@ -31,6 +31,13 @@ repositories {
         url = 'https://repo.opencollab.dev/main/'
         content { includeGroupAndSubgroups 'org.geysermc' }
     }
+    // Hawkeye is on no Maven repository, so its jar comes from the GitHub release.
+    ivy {
+        url = 'https://github.com/ericlmao/hawkeye/releases/download'
+        patternLayout { artifact '[revision]/Hawkeye-[revision].jar' }
+        metadataSources { artifact() }
+        content { includeGroup 'ericlmao' }
+    }
 }
 
 // Signatures of plugins that publish no API jar; the real classes come from their own jars on the server.
@@ -53,6 +60,7 @@ dependencies {
     compileOnly('com.dre.brewery:BreweryX:3.7.0') { transitive = false }
     compileOnly('com.viaversion:viaversion-api:5.13.2') { transitive = false }
     compileOnly 'org.geysermc.floodgate:api:2.2.5-SNAPSHOT'
+    compileOnly 'ericlmao:hawkeye:26.4'
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
     testImplementation 'io.papermc.paper:paper-api:26.4.build.+'

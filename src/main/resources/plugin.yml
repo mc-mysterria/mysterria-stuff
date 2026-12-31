@@ -4,7 +4,7 @@ main: net.mysterria.stuff.MysterriaStuff
 api-version: '26.4'
 authors: [ ikeepcalm ]
 description: Small Mysterria gameplay features and integrations
-softdepend: [ HMCWraps, ViaVersion, floodgate, CircleOfImagination, ZelChat, DiscordSRV, SuperVanish, BreweryX, BattlePass, VentureToTheSubspace, MysterriaFactions, Raidstorm, AFKPlus, MysterriaCosmetics ]
+softdepend: [ HMCWraps, ViaVersion, floodgate, CircleOfImagination, ZelChat, DiscordSRV, SuperVanish, BreweryX, BattlePass, VentureToTheSubspace, MysterriaFactions, Raidstorm, AFKPlus, MysterriaCosmetics, Hawkeye ]
 
 commands:
   mysterriastuff:

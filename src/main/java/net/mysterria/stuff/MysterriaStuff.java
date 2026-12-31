@@ -13,6 +13,7 @@ import net.mysterria.stuff.command.admin.TokenSubcommand;
 import net.mysterria.stuff.command.player.ChatCommand;
 import net.mysterria.stuff.config.ConfigManager;
 import net.mysterria.stuff.config.models.Features;
+import net.mysterria.stuff.domain.audit.listener.RewardListener;
 import net.mysterria.stuff.domain.booster.listener.BoosterJoinListener;
 import net.mysterria.stuff.domain.booster.service.BoosterPatriarchService;
 import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
@@ -119,6 +120,11 @@ public class MysterriaStuff extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("BreweryX")) {
             register(new DrunkLogListener(new File(getDataFolder(), "drunk-log"), files));
             activeFeatures.add("drunk log");
+        }
+
+        if (coi != null && getServer().getPluginManager().isPluginEnabled("Hawkeye")) {
+            register(new RewardListener());
+            activeFeatures.add("reward log");
         }
 
         if (SEASON_QUESTS_NEED.stream().allMatch(getServer().getPluginManager()::isPluginEnabled)) {

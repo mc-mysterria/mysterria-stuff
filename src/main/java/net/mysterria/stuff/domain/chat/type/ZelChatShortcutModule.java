@@ -9,6 +9,7 @@ import it.pino.zelchat.api.module.annotation.ChatModuleSettings;
 import it.pino.zelchat.api.module.priority.ModulePriority;
 import net.kyori.adventure.text.Component;
 import net.mysterria.stuff.MysterriaStuff;
+import net.mysterria.stuff.domain.audit.service.HawkeyeLog;
 import net.mysterria.stuff.domain.chat.model.ParsedShortcut;
 import net.mysterria.stuff.domain.chat.model.source.ChatShortcut;
 import net.mysterria.stuff.domain.chat.model.source.ShortcutRejection;
@@ -166,6 +167,8 @@ public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
 
     private void dispatchProviderCommand(Player player, ParsedShortcut parsed) {
         String command = parsed.getShortcut().getProviderCommand();
+        // performCommand fires no command event, so Hawkeye would never see the message
+        HawkeyeLog.command(player, "/" + command + " " + parsed.getPayload());
         try {
             if (!player.performCommand(command + " " + parsed.getPayload())) {
                 PrettyLogger.warn("Chat shortcut " + parsed.getShortcut().getRouteId()
