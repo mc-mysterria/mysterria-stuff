@@ -7,7 +7,6 @@ features:
   joinmsg-token: true
   last-sprint: true
   chat-aliases: true
-  cosmetics: true
   chat-tabs: false
 
 # lowercase letters and digits only; an empty list disables the route

@@ -12,6 +12,5 @@ public class Features {
     private boolean joinMessageToken;
     private boolean lastSprint;
     private boolean chatAliases;
-    private boolean cosmetics;
     private boolean chatTabs;
 }

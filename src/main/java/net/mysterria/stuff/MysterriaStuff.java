@@ -3,7 +3,6 @@ package net.mysterria.stuff;
 import de.skyslycer.hmcwraps.HMCWraps;
 import dev.ua.ikeepcalm.coi.api.CircleOfImaginationApi;
 import lombok.Getter;
-import net.luckperms.api.LuckPermsProvider;
 import net.mysterria.stuff.command.admin.BoosterSubcommand;
 import net.mysterria.stuff.command.admin.CosmeticSubcommand;
 import net.mysterria.stuff.command.admin.JoinMessageSubcommand;
@@ -12,7 +11,6 @@ import net.mysterria.stuff.command.admin.StuffCommand;
 import net.mysterria.stuff.command.admin.Subcommand;
 import net.mysterria.stuff.command.admin.TokenSubcommand;
 import net.mysterria.stuff.command.player.ChatCommand;
-import net.mysterria.stuff.command.player.CosmeticsCommand;
 import net.mysterria.stuff.config.ConfigManager;
 import net.mysterria.stuff.config.models.Features;
 import net.mysterria.stuff.domain.booster.listener.BoosterJoinListener;
@@ -20,19 +18,6 @@ import net.mysterria.stuff.domain.booster.service.BoosterPatriarchService;
 import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
 import net.mysterria.stuff.domain.chat.service.ChatShortcutService;
 import net.mysterria.stuff.domain.chat.service.ChatTabs;
-import net.mysterria.stuff.domain.cosmetic.listener.CosmeticListener;
-import net.mysterria.stuff.domain.cosmetic.listener.ShowcaseListener;
-import net.mysterria.stuff.domain.cosmetic.listener.WindowListener;
-import net.mysterria.stuff.domain.cosmetic.menu.WardrobeMenu;
-import net.mysterria.stuff.domain.cosmetic.papi.CosmeticsExpansion;
-import net.mysterria.stuff.domain.cosmetic.service.ArrivalService;
-import net.mysterria.stuff.domain.cosmetic.service.ChronicleAuras;
-import net.mysterria.stuff.domain.cosmetic.service.Concealment;
-import net.mysterria.stuff.domain.cosmetic.service.CosmeticCatalog;
-import net.mysterria.stuff.domain.cosmetic.service.CosmeticOwnership;
-import net.mysterria.stuff.domain.cosmetic.service.SceneService;
-import net.mysterria.stuff.domain.cosmetic.service.Showcase;
-import net.mysterria.stuff.domain.cosmetic.service.Wardrobe;
 import net.mysterria.stuff.domain.drunk.listener.DrunkLogListener;
 import net.mysterria.stuff.domain.entity.listener.CamelAiListener;
 import net.mysterria.stuff.domain.entity.listener.PlayerSearchListener;
@@ -85,9 +70,6 @@ public class MysterriaStuff extends JavaPlugin {
     private JoinMessageStore joinMessageStore;
     private JoinMessageSessionService joinMessageSessions;
     private BoosterPatriarchService boosterPatriarch;
-    private CosmeticCatalog cosmetics;
-    private SceneService scenes;
-    private Showcase showcase;
 
     @Override
     public void onEnable() {
@@ -117,9 +99,7 @@ public class MysterriaStuff extends JavaPlugin {
         if (features.isLastSprint()) {
             enableLastSprint();
         }
-        if (features.isCosmetics()) {
-            enableCosmetics();
-        }
+        subcommands.add(new CosmeticSubcommand());
         if (features.isChatAliases()) {
             chatShortcuts = new ChatShortcutService(this);
             register(new ZelChatLifecycleListener(chatShortcuts));
@@ -163,12 +143,6 @@ public class MysterriaStuff extends JavaPlugin {
         if (joinMessageSessions != null) {
             joinMessageSessions.abandonAll();
         }
-        if (showcase != null) {
-            showcase.closeAll();
-        }
-        if (scenes != null) {
-            scenes.close();
-        }
         files.close();
     }
 
@@ -183,10 +157,6 @@ public class MysterriaStuff extends JavaPlugin {
         }
         if (joinMessageStore != null) {
             joinMessageStore.reload();
-        }
-        if (cosmetics != null) {
-            cosmetics.load();
-            getServer().getOnlinePlayers().forEach(scenes::update);
         }
     }
 
@@ -245,34 +215,6 @@ public class MysterriaStuff extends JavaPlugin {
         register(new LastSprintJoinListener(this, configManager, lastSprint), new LastSprintKitMenuListener());
         subcommands.add(new LastSprintSubcommand(configManager, lastSprint));
         activeFeatures.add("last sprint");
-    }
-
-    private void enableCosmetics() {
-        for (String needed : List.of("LuckPerms", "packetevents")) {
-            if (!getServer().getPluginManager().isPluginEnabled(needed)) {
-                PrettyLogger.warn("Cosmetics need " + needed + ", skipping");
-                return;
-            }
-        }
-        cosmetics = new CosmeticCatalog(this);
-        Wardrobe wardrobe = new Wardrobe(cosmetics);
-        Concealment concealment = new Concealment();
-        ChronicleAuras chronicle = new ChronicleAuras();
-        scenes = new SceneService(this, cosmetics, wardrobe, concealment, chronicle);
-        scenes.open();
-        CosmeticOwnership ownership = new CosmeticOwnership(this, LuckPermsProvider.get(), cosmetics, wardrobe, scenes, files);
-        register(new CosmeticListener(scenes, new ArrivalService(this, wardrobe, concealment, scenes), ownership));
-        subcommands.add(new CosmeticSubcommand(cosmetics, ownership));
-        WardrobeMenu menu = new WardrobeMenu(cosmetics, wardrobe, scenes, chronicle);
-        showcase = new Showcase(this, cosmetics);
-        register(new ShowcaseListener(showcase, menu), new WindowListener(this));
-        CosmeticsCommand command = new CosmeticsCommand(menu, showcase);
-        getCommand("cosmetics").setExecutor(command);
-        getCommand("cosmetics").setTabCompleter(command);
-        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            new CosmeticsExpansion(this, cosmetics, wardrobe, scenes).register();
-        }
-        activeFeatures.add("cosmetics");
     }
 
     private CircleOfImaginationApi loadCoi() {

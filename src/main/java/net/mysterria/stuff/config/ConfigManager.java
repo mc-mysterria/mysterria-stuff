@@ -59,7 +59,6 @@ public class ConfigManager {
                 requireBoolean("features.joinmsg-token"),
                 requireBoolean("features.last-sprint"),
                 requireBoolean("features.chat-aliases"),
-                requireBoolean("features.cosmetics"),
                 requireBoolean("features.chat-tabs"));
         chatAliases = readAliases();
         boosterSettings = new BoosterSettings(

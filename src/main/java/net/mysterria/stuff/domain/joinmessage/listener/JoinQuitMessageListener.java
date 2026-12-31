@@ -1,7 +1,6 @@
 package net.mysterria.stuff.domain.joinmessage.listener;
 
 import lombok.RequiredArgsConstructor;
-import net.mysterria.stuff.domain.cosmetic.service.Concealment;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageStore;
 import net.mysterria.stuff.domain.joinmessage.service.JoinSoundService;
 import net.mysterria.stuff.util.text.AdventureUtil;
@@ -14,6 +13,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.metadata.MetadataValue;
 
 @RequiredArgsConstructor
 public class JoinQuitMessageListener implements Listener {
@@ -24,7 +24,7 @@ public class JoinQuitMessageListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        if (Concealment.isVanished(player)) {
+        if (isVanished(player)) {
             event.joinMessage(null);
             return;
         }
@@ -45,7 +45,7 @@ public class JoinQuitMessageListener implements Listener {
     public void onJoinAnnounced(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         // vanish and server switches take the message away before this, and the sound must stay silent with it
-        if (event.joinMessage() != null && player.hasPlayedBefore() && !Concealment.isVanished(player)) {
+        if (event.joinMessage() != null && player.hasPlayedBefore() && !isVanished(player)) {
             sounds.announce(player, store.joinSoundOf(player));
         }
     }
@@ -53,7 +53,11 @@ public class JoinQuitMessageListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
-        String message = Concealment.isVanished(player) ? null : store.resolveQuitMessage(player);
+        String message = isVanished(player) ? null : store.resolveQuitMessage(player);
         event.quitMessage(message == null ? null : ChatKind.INFO.line("Players", AdventureUtil.parsePlayerText(message)));
+    }
+
+    private static boolean isVanished(Player player) {
+        return player.getMetadata("vanished").stream().anyMatch(MetadataValue::asBoolean);
     }
 }

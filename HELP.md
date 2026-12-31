@@ -48,25 +48,15 @@ All commands support tab completion!
 - `reload` - Reload recipe manager
 - **Permission**: `mysterriastuff.recipe`
 
-#### `/mystuff cosmetic <give|take|list> <player> [id]`
-- Give a store cosmetic for good, take it back, or list what a player owns
+#### `/mystuff cosmetic <give|take> <player> <id>`
+- The order of the store and the Battle Pass, handed on to `/cosmetics` of MysterriaCosmetics
 - Fails with an exception on the console, so the delivery plugin notices
-- LuckPerms saves in the background: a purchase waits in `pending_cosmetics.yml` and is retried on every start and join until it is stored
-- Items are described in `cosmetics.yml`, and finished custom orders are added there too
-- **Permission**: `mysterriastuff.cosmetic`
 
 #### `/mystuff joinmsg`
 - `give <player> [amount]` - Custom Message Token: up to three join and quit messages that take turns, and a join sound
 - `change` - one free change every 30 days, no token, only for players who already have custom messages. **Permission**: `mysterriastuff.joinmsg.monthly`
 - `get <player>` shows the messages, the sound and the free change date; `resetfree <player>` clears that date
 - Sounds and their cooldown are in `config.yml` under `joinmsg-token`
-
-#### `/cosmetics`
-- Players choose what to wear and can hide other players' cosmetics
-- Staff: `/cosmetics showcase [kind]` stands copies of you side by side, `/cosmetics showcase film [kind]` shows them one after another for a screen recording, `/cosmetics showcase off` ends both
-
-Placeholders: `%rel_cosmetics_name%` (name over the head, framed or plain), `%rel_cosmetics_nameplate%` (its id or empty)
-and `%cosmetics_chat_name%`.
 
 ### 🛡️ Game Features
 

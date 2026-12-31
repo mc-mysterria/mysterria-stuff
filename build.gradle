@@ -6,28 +6,15 @@ plugins {
 }
 
 group = 'net.mysterria.stuff'
-version = '2.0.2'
+version = '2.1.0'
 
 repositories {
-    mavenLocal()
     mavenCentral()
     maven { url = 'https://repo.hibiscusmc.com/releases/' }
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
     maven { url = 'https://nexus.mysterria.net/repository/plugin-public/' }
     maven { url = 'https://nexus.mysterria.net/repository/plugin-snapshots/' }
     maven { url = 'https://repo.pinodev.it/releases' }
-    maven {
-        url = 'https://repo.codemc.io/repository/maven-releases/'
-        content { includeGroupAndSubgroups 'com.github.retrooper' }
-    }
-    maven {
-        url = 'https://repo.extendedclip.com/releases/'
-        content { includeGroup 'me.clip' }
-    }
-    maven {
-        url = 'https://mvn.lib.co.nz/public'
-        content { includeGroupAndSubgroups 'me.libraryaddict' }
-    }
     maven {
         url = 'https://repo.jsinco.dev/releases/'
         content { includeGroup 'com.dre.brewery' }
@@ -57,15 +44,13 @@ dependencies {
     implementation 'dev.triumphteam:triumph-gui-paper:3.1.13'
     paperweight.paperDevBundle('26.4.build.+')
     compileOnly 'dev.ua.ikeepcalm:circle-of-imagination-api:1.6.1-SNAPSHOT'
+    compileOnly 'dev.ua.ikeepcalm:raidstorm-api:0.1.0'
+    compileOnly 'dev.ua.ikeepcalm:vots-api:0.1.0'
+    compileOnly 'net.mysterria:mysterria-cosmetics-api:0.2.0'
     compileOnly 'de.skyslycer.hmcwraps:api:1.7.0'
     compileOnly 'it.pino.zelchat:zelchat-api:2.0.0-pre-27'
     compileOnly 'com.discordsrv:discordsrv:1.30.5'
     compileOnly('com.dre.brewery:BreweryX:3.7.0') { transitive = false }
-    compileOnly 'net.luckperms:api:5.5'
-    compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
-    compileOnly('io.github.alexdev03:unlimitednametags-api:2.0.0') { transitive = false }
-    compileOnly('me.clip:placeholderapi:2.12.3') { transitive = false }
-    compileOnly('me.libraryaddict.disguises:libsdisguises:26.8.13') { transitive = false }
     compileOnly('com.viaversion:viaversion-api:5.13.2') { transitive = false }
     compileOnly 'org.geysermc.floodgate:api:2.2.5-SNAPSHOT'
     compileOnly 'org.projectlombok:lombok:1.18.48'
