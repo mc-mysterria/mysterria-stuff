@@ -30,6 +30,8 @@ import net.mysterria.stuff.util.text.ChatKind;
 @ChatModuleSettings(pluginOwner = "MysterriaStuff", priority = ModulePriority.LOWEST)
 public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
 
+    private static final String STAFF_PERMISSION = "zelchat.command.staffchat";
+    private static final String STAFF_PREFIX = "#";
     private static final String CHAT_LABEL = "Chat";
     private static final Pattern SAFE_ALIAS = Pattern.compile("[a-z0-9]+");
     private static final Pattern CONTROL_CHARACTER = Pattern.compile("\\p{Cntrl}");
@@ -166,6 +168,11 @@ public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
     }
 
     private void dispatchProviderCommand(Player player, ParsedShortcut parsed) {
+        if (parsed.getShortcut() == ChatShortcut.STAFF && player.hasPermission(STAFF_PERMISSION)) {
+            // /staffchat takes no message, it only switches staff chat on or off
+            player.chat(STAFF_PREFIX + parsed.getPayload());
+            return;
+        }
         String command = parsed.getShortcut().getProviderCommand();
         // performCommand fires no command event, so Hawkeye would never see the message
         HawkeyeLog.command(player, "/" + command + " " + parsed.getPayload());
