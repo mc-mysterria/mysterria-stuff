@@ -31,6 +31,11 @@ repositories {
         url = 'https://repo.opencollab.dev/main/'
         content { includeGroupAndSubgroups 'org.geysermc' }
     }
+    maven {
+        url = 'https://repo.incredibleplugins.com/releases'
+        content { includeGroup 'com.incredibleplugins' }
+        content { includeGroup 'me.angeschossen' }
+    }
     // Hawkeye is on no Maven repository, so its jar comes from the GitHub release.
     ivy {
         url = 'https://github.com/ericlmao/hawkeye/releases/download'
@@ -61,6 +66,7 @@ dependencies {
     compileOnly('com.viaversion:viaversion-api:5.13.2') { transitive = false }
     compileOnly 'org.geysermc.floodgate:api:2.2.5-SNAPSHOT'
     compileOnly 'ericlmao:hawkeye:26.4'
+    compileOnly 'com.incredibleplugins:lands-api:7.27.1'
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
     testImplementation 'io.papermc.paper:paper-api:26.4.build.+'
