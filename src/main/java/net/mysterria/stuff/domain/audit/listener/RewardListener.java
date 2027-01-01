@@ -15,6 +15,8 @@ public class RewardListener implements Listener {
     public void onReward(RewardGrantEvent event) {
         // meters move all the time and Circle of Imagination keeps their totals
         if (event.getKind() == Kind.METER) return;
+        // a Beyonder's own abilities, handed out again at every refresh
+        if (event.getWhat().startsWith("coi:ability-token")) return;
         HawkeyeLog.command(Bukkit.getOfflinePlayer(event.getPlayer()), line(event));
     }
 
