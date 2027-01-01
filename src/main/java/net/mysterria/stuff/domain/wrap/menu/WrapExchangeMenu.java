@@ -10,6 +10,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.mysterria.stuff.config.ConfigManager;
+import net.mysterria.stuff.domain.chat.service.ChatTabs;
 import net.mysterria.stuff.domain.wrap.service.WrapCategoryService;
 import net.mysterria.stuff.util.item.ItemDelivery;
 import net.mysterria.stuff.util.item.MenuItems;
@@ -64,10 +65,11 @@ public class WrapExchangeMenu {
         Runnable reopen = () -> openCategory(player, category, wraps);
         for (Wrap wrap : wraps) {
             gui.addItem(new GuiItem(displayItem(player, wrap), event -> {
-                if (event.isLeftClick()) {
-                    preview(player, wrap, reopen);
-                } else if (event.isRightClick()) {
+                // a tap on a single item always arrives as a left click
+                if (event.isRightClick() || ChatTabs.bedrock(player)) {
                     openConfirm(player, wrap, reopen);
+                } else if (event.isLeftClick()) {
+                    preview(player, wrap, reopen);
                 }
             }));
         }
@@ -110,6 +112,11 @@ public class WrapExchangeMenu {
         }
         for (int slot : List.of(14, 15, 16, 23, 24, 25)) {
             gui.setItem(slot, cancel);
+        }
+        if (ChatTabs.bedrock(player)) {
+            gui.setItem(22, new GuiItem(MenuItems.button(Material.ENDER_EYE, "Preview", NamedTextColor.YELLOW,
+                    Component.text("See the wrap before you trade", NamedTextColor.GRAY)),
+                    event -> preview(player, wrap, back)));
         }
         gui.open(player);
     }
@@ -168,8 +175,12 @@ public class WrapExchangeMenu {
             }
             List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
             lore.add(Component.empty());
-            lore.add(Component.text("Left-click to preview", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
-            lore.add(Component.text("Right-click to exchange", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false));
+            if (ChatTabs.bedrock(player)) {
+                lore.add(Component.text("Tap to preview or exchange", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false));
+            } else {
+                lore.add(Component.text("Left-click to preview", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
+                lore.add(Component.text("Right-click to exchange", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false));
+            }
             meta.lore(lore);
         });
         return item;

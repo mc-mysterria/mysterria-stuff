@@ -90,7 +90,7 @@ public class ChatTabs implements Listener {
     }
 
     // a linked account has a Java id and keeps the brand
-    private static boolean bedrock(Player player) {
+    public static boolean bedrock(Player player) {
         return player.getUniqueId().getMostSignificantBits() == 0 || "Geyser".equals(player.getClientBrandName());
     }
 
