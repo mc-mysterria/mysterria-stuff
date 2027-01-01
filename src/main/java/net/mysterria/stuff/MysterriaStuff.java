@@ -18,8 +18,6 @@ import net.mysterria.stuff.domain.booster.service.BoosterPatriarchService;
 import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
 import net.mysterria.stuff.domain.chat.listener.EarlyShortcutListener;
 import net.mysterria.stuff.domain.chat.listener.LandChatListener;
-import net.mysterria.stuff.domain.chat.listener.StaffChatListener;
-import net.mysterria.stuff.domain.chat.service.ChatLog;
 import net.mysterria.stuff.domain.chat.service.ChatShortcutService;
 import net.mysterria.stuff.domain.chat.service.ChatTabs;
 import net.mysterria.stuff.domain.drunk.listener.DrunkLogListener;
@@ -68,7 +66,6 @@ public class MysterriaStuff extends JavaPlugin {
     private final List<String> activeFeatures = new ArrayList<>();
     private final List<Subcommand> subcommands = new ArrayList<>();
     private final FileQueue files = new FileQueue();
-    private final ChatLog chatLog = new ChatLog(new File(getDataFolder(), "chat-log"), files);
     private ChatShortcutService chatShortcuts;
     @Getter
     private ChatTabs chatTabs;
@@ -132,10 +129,7 @@ public class MysterriaStuff extends JavaPlugin {
         }
 
         if (getServer().getPluginManager().isPluginEnabled("Lands")) {
-            register(new LandChatListener(chatLog));
-        }
-        if (getServer().getPluginManager().isPluginEnabled("ZelChat")) {
-            register(new StaffChatListener(chatLog, text -> chatShortcuts != null && chatShortcuts.isShortcut(text)));
+            register(new LandChatListener(new File(getDataFolder(), "chat-log"), files));
         }
 
         if (SEASON_QUESTS_NEED.stream().allMatch(getServer().getPluginManager()::isPluginEnabled)) {
