@@ -16,9 +16,12 @@ import net.mysterria.stuff.config.models.Features;
 import net.mysterria.stuff.domain.booster.listener.BoosterJoinListener;
 import net.mysterria.stuff.domain.booster.service.BoosterPatriarchService;
 import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
+import net.mysterria.stuff.domain.chat.listener.EarlyShortcutListener;
+import net.mysterria.stuff.domain.chat.listener.LandChatListener;
 import net.mysterria.stuff.domain.chat.service.ChatShortcutService;
 import net.mysterria.stuff.domain.chat.service.ChatTabs;
 import net.mysterria.stuff.domain.drunk.listener.DrunkLogListener;
+import net.mysterria.stuff.domain.drunk.listener.DrunkShortcutListener;
 import net.mysterria.stuff.domain.entity.listener.CamelAiListener;
 import net.mysterria.stuff.domain.entity.listener.PlayerSearchListener;
 import net.mysterria.stuff.domain.entity.listener.SkeletonHorseListener;
@@ -103,6 +106,7 @@ public class MysterriaStuff extends JavaPlugin {
         if (features.isChatAliases()) {
             chatShortcuts = new ChatShortcutService(this);
             register(new ZelChatLifecycleListener(chatShortcuts));
+            register(new EarlyShortcutListener(chatShortcuts));
             chatShortcuts.scheduleRegistration();
             activeFeatures.add("chat shortcuts");
         }
@@ -119,6 +123,13 @@ public class MysterriaStuff extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("BreweryX")) {
             register(new DrunkLogListener(new File(getDataFolder(), "drunk-log"), files));
             activeFeatures.add("drunk log");
+            if (chatShortcuts != null) {
+                register(new DrunkShortcutListener(chatShortcuts::isShortcut));
+            }
+        }
+
+        if (getServer().getPluginManager().isPluginEnabled("Lands")) {
+            register(new LandChatListener(new File(getDataFolder(), "chat-log"), files));
         }
 
         if (SEASON_QUESTS_NEED.stream().allMatch(getServer().getPluginManager()::isPluginEnabled)) {

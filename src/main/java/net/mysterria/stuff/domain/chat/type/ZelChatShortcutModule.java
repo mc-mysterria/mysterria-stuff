@@ -17,10 +17,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.IllegalPluginAccessException;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import net.mysterria.stuff.util.text.ChatKind;
@@ -29,6 +31,9 @@ import net.mysterria.stuff.util.text.ChatKind;
 @ChatModuleSettings(pluginOwner = "MysterriaStuff", priority = ModulePriority.LOWEST)
 public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
 
+    private static final String STAFF_PERMISSION = "zelchat.command.staffchat";
+    private static final String STAFF_PREFIX = "#";
+    private static final Set<ChatShortcut> CARRIED_BY_ZELCHAT = EnumSet.of(ChatShortcut.PRIVATE_MESSAGE, ChatShortcut.REPLY, ChatShortcut.STAFF);
     private static final String CHAT_LABEL = "Chat";
     private static final Pattern SAFE_ALIAS = Pattern.compile("[a-z0-9]+");
     private static final Pattern CONTROL_CHARACTER = Pattern.compile("\\p{Cntrl}");
@@ -113,6 +118,18 @@ public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
     }
 
     @Override
+    public boolean runBeforeZelChat(Player player, String rawMessage) {
+        ParsedShortcut parsed = parse(rawMessage);
+        if (parsed == null || !CARRIED_BY_ZELCHAT.contains(parsed.getShortcut())) {
+            return false;
+        }
+        ShortcutRejection rejection = parsed.getRejection();
+        run(player, rejection == null ? sender -> dispatchProviderCommand(sender, parsed)
+                : sender -> ChatKind.WARNING.send(sender, CHAT_LABEL, rejection.describe(parsed)));
+        return true;
+    }
+
+    @Override
     public boolean isShortcut(String rawMessage) {
         return rawMessage != null && parse(rawMessage) != null;
     }
@@ -152,7 +169,10 @@ public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
     private void cancelAndRun(ChatMessage chatMessage, MessageState cancelledState, Consumer<Player> action) {
         // cancel before scheduling: a dropped shortcut is safe, a private message leaking into public chat is not
         chatMessage.setState(cancelledState);
-        Player player = chatMessage.getBukkitPlayer();
+        run(chatMessage.getBukkitPlayer(), action);
+    }
+
+    private void run(Player player, Consumer<Player> action) {
         try {
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 if (player.isOnline()) {
@@ -165,16 +185,13 @@ public class ZelChatShortcutModule implements ChatShortcutModule, ChatModule {
     }
 
     private void dispatchProviderCommand(Player player, ParsedShortcut parsed) {
-        String command = parsed.getShortcut().getProviderCommand();
-        try {
-            if (!player.performCommand(command + " " + parsed.getPayload())) {
-                PrettyLogger.warn("Chat shortcut " + parsed.getShortcut().getRouteId()
-                        + " could not run /" + command + ", is its plugin installed?");
-            }
-        } catch (RuntimeException dispatchFailure) {
-            PrettyLogger.error("Chat shortcut " + parsed.getShortcut().getRouteId() + " failed: " + dispatchFailure.getMessage());
-            ChatKind.WARNING.send(player, CHAT_LABEL, Component.text("Your message was not sent, that chat channel is not available right now."));
+        if (parsed.getShortcut() == ChatShortcut.STAFF && player.hasPermission(STAFF_PERMISSION)) {
+            // /staffchat takes no message, it only switches staff chat on or off
+            player.chat(STAFF_PREFIX + parsed.getPayload());
+            return;
         }
+        // performCommand fires no command event, so loggers and command blocks would miss it
+        player.chat("/" + parsed.getShortcut().getProviderCommand() + " " + parsed.getPayload());
     }
 
     @Override

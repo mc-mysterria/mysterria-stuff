@@ -31,6 +31,11 @@ repositories {
         url = 'https://repo.opencollab.dev/main/'
         content { includeGroupAndSubgroups 'org.geysermc' }
     }
+    maven {
+        url = 'https://repo.incredibleplugins.com/releases'
+        content { includeGroup 'com.incredibleplugins' }
+        content { includeGroup 'me.angeschossen' }
+    }
 }
 
 // Signatures of plugins that publish no API jar; the real classes come from their own jars on the server.
@@ -53,6 +58,7 @@ dependencies {
     compileOnly('com.dre.brewery:BreweryX:3.7.0') { transitive = false }
     compileOnly('com.viaversion:viaversion-api:5.13.2') { transitive = false }
     compileOnly 'org.geysermc.floodgate:api:2.2.5-SNAPSHOT'
+    compileOnly 'com.incredibleplugins:lands-api:7.27.1'
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
     testImplementation 'io.papermc.paper:paper-api:26.4.build.+'
