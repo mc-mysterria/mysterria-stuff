@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** One JSON line per private, group and staff message in {@code chat-log/<yyyy-mm-dd>.jsonl} (UTC). */
+/** One JSON line per staff message, and per town or nation message sent while that chat is switched on, in {@code chat-log/<yyyy-mm-dd>.jsonl} (UTC). */
 @RequiredArgsConstructor
 public class ChatLog {
 
@@ -22,7 +22,7 @@ public class ChatLog {
     private final File folder;
     private final FileQueue files;
 
-    /** @param channel the route id of the shortcut, such as {@code message} or {@code staff} */
+    /** @param channel the route id of the shortcut, such as {@code lands} or {@code staff} */
     public void write(UUID player, String channel, String text) {
         long now = System.currentTimeMillis();
         Map<String, Object> line = new LinkedHashMap<>();

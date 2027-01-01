@@ -9,7 +9,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
-/** Town and nation chat, both from a command and while it is switched on. */
+/** Town and nation chat that was switched on. */
 @RequiredArgsConstructor
 public class LandChatListener implements Listener {
 
@@ -17,7 +17,8 @@ public class LandChatListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onLandChat(LandChatEvent event) {
-        if (event.getSource() != LandChatEvent.MessageSource.MINECRAFT) return;
+        // a message sent with a command comes on the main thread
+        if (!event.isAsynchronous() || event.getSource() != LandChatEvent.MessageSource.MINECRAFT) return;
         ChatShortcut channel = event.getMemberHolder().getType() == HolderType.NATION ? ChatShortcut.NATIONS : ChatShortcut.LANDS;
         log.write(event.getPlayerUUID(), channel.getRouteId(), event.getMessage().strip());
     }

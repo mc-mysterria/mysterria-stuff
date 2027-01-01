@@ -6,6 +6,7 @@ import net.mysterria.stuff.domain.chat.type.ChatShortcutModule;
 import net.mysterria.stuff.domain.chat.type.DiscordShortcutGuard;
 import net.mysterria.stuff.domain.chat.type.ZelChatShortcutModule;
 import net.mysterria.stuff.util.log.PrettyLogger;
+import org.bukkit.entity.Player;
 
 @RequiredArgsConstructor
 public class ChatShortcutService {
@@ -17,6 +18,10 @@ public class ChatShortcutService {
 
     public boolean isShortcut(String rawMessage) {
         return module != null && module.isShortcut(rawMessage);
+    }
+
+    public boolean runBeforeZelChat(Player player, String rawMessage) {
+        return module != null && module.runBeforeZelChat(player, rawMessage);
     }
 
     public void scheduleRegistration() {

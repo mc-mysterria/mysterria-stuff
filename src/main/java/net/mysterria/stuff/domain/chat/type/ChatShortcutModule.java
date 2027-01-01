@@ -1,5 +1,7 @@
 package net.mysterria.stuff.domain.chat.type;
 
+import org.bukkit.entity.Player;
+
 public interface ChatShortcutModule extends AutoCloseable {
 
     void reload();
@@ -9,6 +11,9 @@ public interface ChatShortcutModule extends AutoCloseable {
      * such as DiscordSRV can leave it out of public channels.
      */
     boolean isShortcut(String rawMessage);
+
+    /** Runs a shortcut of a channel that ZelChat itself carries. Returns false for anything else. */
+    boolean runBeforeZelChat(Player player, String rawMessage);
 
     @Override
     void close();

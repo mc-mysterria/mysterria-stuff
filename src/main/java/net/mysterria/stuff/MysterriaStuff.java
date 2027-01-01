@@ -16,6 +16,7 @@ import net.mysterria.stuff.config.models.Features;
 import net.mysterria.stuff.domain.booster.listener.BoosterJoinListener;
 import net.mysterria.stuff.domain.booster.service.BoosterPatriarchService;
 import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
+import net.mysterria.stuff.domain.chat.listener.EarlyShortcutListener;
 import net.mysterria.stuff.domain.chat.listener.LandChatListener;
 import net.mysterria.stuff.domain.chat.listener.StaffChatListener;
 import net.mysterria.stuff.domain.chat.service.ChatLog;
@@ -67,7 +68,6 @@ public class MysterriaStuff extends JavaPlugin {
     private final List<String> activeFeatures = new ArrayList<>();
     private final List<Subcommand> subcommands = new ArrayList<>();
     private final FileQueue files = new FileQueue();
-    @Getter
     private final ChatLog chatLog = new ChatLog(new File(getDataFolder(), "chat-log"), files);
     private ChatShortcutService chatShortcuts;
     @Getter
@@ -109,6 +109,7 @@ public class MysterriaStuff extends JavaPlugin {
         if (features.isChatAliases()) {
             chatShortcuts = new ChatShortcutService(this);
             register(new ZelChatLifecycleListener(chatShortcuts));
+            register(new EarlyShortcutListener(chatShortcuts));
             chatShortcuts.scheduleRegistration();
             activeFeatures.add("chat shortcuts");
         }
