@@ -13,12 +13,12 @@ import net.mysterria.stuff.command.admin.TokenSubcommand;
 import net.mysterria.stuff.command.player.ChatCommand;
 import net.mysterria.stuff.config.ConfigManager;
 import net.mysterria.stuff.config.models.Features;
-import net.mysterria.stuff.domain.audit.listener.LandChatListener;
-import net.mysterria.stuff.domain.audit.listener.RewardListener;
-import net.mysterria.stuff.domain.audit.listener.StaffChatListener;
 import net.mysterria.stuff.domain.booster.listener.BoosterJoinListener;
 import net.mysterria.stuff.domain.booster.service.BoosterPatriarchService;
 import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
+import net.mysterria.stuff.domain.chat.listener.LandChatListener;
+import net.mysterria.stuff.domain.chat.listener.StaffChatListener;
+import net.mysterria.stuff.domain.chat.service.ChatLog;
 import net.mysterria.stuff.domain.chat.service.ChatShortcutService;
 import net.mysterria.stuff.domain.chat.service.ChatTabs;
 import net.mysterria.stuff.domain.drunk.listener.DrunkLogListener;
@@ -67,6 +67,8 @@ public class MysterriaStuff extends JavaPlugin {
     private final List<String> activeFeatures = new ArrayList<>();
     private final List<Subcommand> subcommands = new ArrayList<>();
     private final FileQueue files = new FileQueue();
+    @Getter
+    private final ChatLog chatLog = new ChatLog(new File(getDataFolder(), "chat-log"), files);
     private ChatShortcutService chatShortcuts;
     @Getter
     private ChatTabs chatTabs;
@@ -128,18 +130,11 @@ public class MysterriaStuff extends JavaPlugin {
             }
         }
 
-        if (coi != null && getServer().getPluginManager().isPluginEnabled("Hawkeye")) {
-            register(new RewardListener());
-            activeFeatures.add("reward log");
+        if (getServer().getPluginManager().isPluginEnabled("Lands")) {
+            register(new LandChatListener(chatLog));
         }
-
-        if (getServer().getPluginManager().isPluginEnabled("Hawkeye")) {
-            if (getServer().getPluginManager().isPluginEnabled("Lands")) {
-                register(new LandChatListener(this));
-            }
-            if (getServer().getPluginManager().isPluginEnabled("ZelChat")) {
-                register(new StaffChatListener(this, text -> chatShortcuts != null && chatShortcuts.isShortcut(text)));
-            }
+        if (getServer().getPluginManager().isPluginEnabled("ZelChat")) {
+            register(new StaffChatListener(chatLog, text -> chatShortcuts != null && chatShortcuts.isShortcut(text)));
         }
 
         if (SEASON_QUESTS_NEED.stream().allMatch(getServer().getPluginManager()::isPluginEnabled)) {
