@@ -20,6 +20,7 @@ import net.mysterria.stuff.domain.chat.listener.ZelChatLifecycleListener;
 import net.mysterria.stuff.domain.chat.service.ChatShortcutService;
 import net.mysterria.stuff.domain.chat.service.ChatTabs;
 import net.mysterria.stuff.domain.drunk.listener.DrunkLogListener;
+import net.mysterria.stuff.domain.drunk.listener.DrunkShortcutListener;
 import net.mysterria.stuff.domain.entity.listener.CamelAiListener;
 import net.mysterria.stuff.domain.entity.listener.PlayerSearchListener;
 import net.mysterria.stuff.domain.entity.listener.SkeletonHorseListener;
@@ -120,6 +121,9 @@ public class MysterriaStuff extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("BreweryX")) {
             register(new DrunkLogListener(new File(getDataFolder(), "drunk-log"), files));
             activeFeatures.add("drunk log");
+            if (chatShortcuts != null) {
+                register(new DrunkShortcutListener(chatShortcuts::isShortcut));
+            }
         }
 
         if (coi != null && getServer().getPluginManager().isPluginEnabled("Hawkeye")) {

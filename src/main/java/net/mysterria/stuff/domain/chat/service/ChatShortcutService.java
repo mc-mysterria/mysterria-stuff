@@ -15,6 +15,10 @@ public class ChatShortcutService {
     private AutoCloseable discordGuard;
     private boolean registrationQueued;
 
+    public boolean isShortcut(String rawMessage) {
+        return module != null && module.isShortcut(rawMessage);
+    }
+
     public void scheduleRegistration() {
         if (registrationQueued) {
             return;
