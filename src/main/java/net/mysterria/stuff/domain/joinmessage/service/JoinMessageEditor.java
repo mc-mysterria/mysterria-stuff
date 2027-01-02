@@ -15,6 +15,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.mysterria.stuff.config.models.JoinSound;
 import net.mysterria.stuff.domain.chat.service.ChatTabs;
+import net.mysterria.stuff.domain.joinmessage.menu.JoinMessageArt;
 import net.mysterria.stuff.domain.joinmessage.model.JoinMessageDraft;
 import net.mysterria.stuff.domain.joinmessage.model.MessageEntry;
 import net.mysterria.stuff.domain.joinmessage.model.MessagePair;
@@ -48,6 +49,8 @@ public class JoinMessageEditor {
     private static final Duration LIFETIME = Duration.ofHours(1);
     private static final int TEXT_WIDTH = 320;
     private static final int BUTTON_WIDTH = 150;
+    private static final int NARROW_BUTTON_WIDTH = 104;
+    private static final TextColor NUMBER = TextColor.color(0xC09A48);
     private static final TextColor VALUE = TextColor.color(0x7EC8E3);
     private static final TextColor YES = TextColor.color(0x80FF80);
     private static final TextColor NO = TextColor.color(0xFF8080);
@@ -80,45 +83,49 @@ public class JoinMessageEditor {
     }
 
     private void overview(Player player, JoinMessageDraft draft) {
-        List<Component> text = new ArrayList<>();
-        text.add(Component.text("Everyone online reads your join message when you arrive and your quit message when you leave. "
-                + "Write up to " + MAX_PAIRS + " pairs and they take turns."));
-        List<ActionButton> buttons = new ArrayList<>();
         List<MessagePair> pairs = draft.getPairs();
-        for (int i = 0; i < pairs.size(); i++) {
-            int index = i;
-            text.add(Component.text("Pair " + (i + 1), VALUE).appendNewline().append(preview(player, pairs.get(i))));
-            buttons.add(button("Change pair " + (i + 1), VALUE, answers -> write(player, draft, index, pairs.get(index), null)));
+        List<ActionButton> buttons = new ArrayList<>();
+        Component text = pairs.isEmpty()
+                ? Component.text("Everyone online reads your join message when you arrive and your quit message when you leave. "
+                        + "Write up to " + MAX_PAIRS + " pairs and they take turns.").appendNewline()
+                : Component.empty();
+        for (int i = 0; i < MAX_PAIRS; i++) {
+            int index = Math.min(i, pairs.size());
+            boolean written = i < pairs.size();
+            MessagePair pair = written ? pairs.get(i) : EXAMPLE;
+            if (written) {
+                text = text.append(Component.text((i + 1) + "  ", NUMBER)).append(preview(player, pair)).appendNewline();
+            }
+            buttons.add(button(player, written ? "quill" : "plus", (written ? "Change" : "Write") + " pair " + (i + 1), NamedTextColor.WHITE,
+                    answers -> write(player, draft, index, pair, null)));
         }
-        if (pairs.size() < MAX_PAIRS) {
-            buttons.add(button(pairs.isEmpty() ? "Write your messages" : "Add another pair", VALUE,
-                    answers -> write(player, draft, pairs.size(), EXAMPLE, null)));
-        }
-        text.add(Component.text("Join sound: ").append(Component.text(soundName(draft.getSound()), VALUE)));
-        buttons.add(button("Choose a join sound", VALUE, answers -> chooseSound(player, draft, draft.getSound())));
-        if (!pairs.isEmpty()) {
-            text.add(Component.text(hasFreeChange(player)
-                    ? "Saving uses your free change. You get the next one in 30 days."
-                    : "Saving uses one Custom Message Token.", NamedTextColor.YELLOW));
-            buttons.add(button("Save", YES, answers -> save(player, draft)));
-        }
-        show(player, "Join and quit messages", text, List.of(), buttons, button("Close", NO, answers -> player.closeDialog()));
+        text = text.appendNewline().append(Component.text("Join sound: ")).append(Component.text(soundName(draft.getSound()), VALUE))
+                .appendNewline().append(Component.text(pairs.isEmpty() ? "Write a pair first, then save."
+                        : hasFreeChange(player) ? "Saving uses your free change. You get the next one in 30 days."
+                        : "Saving uses one Custom Message Token.", NamedTextColor.YELLOW));
+        buttons.add(button(player, "bell", "Choose a join sound", NamedTextColor.WHITE, answers -> chooseSound(player, draft, draft.getSound())));
+        buttons.add(button(player, "check", "Save", pairs.isEmpty() ? NamedTextColor.GRAY : YES, answers -> save(player, draft)));
+        show(player, "Join and quit messages", text, List.of(), 2, buttons, button(player, "none", "Close", NO, answers -> player.closeDialog()));
     }
 
     private void write(Player player, JoinMessageDraft draft, int index, MessagePair typed, String problem) {
-        List<Component> text = new ArrayList<>();
-        text.add(Component.text("Write ").append(Component.text(JoinMessageStore.PLACEHOLDER, VALUE))
-                .append(Component.text(" where your name goes. An empty field keeps the server's usual line, two empty fields remove the pair.")));
-        text.add(colourHelp());
-        text.add(Component.text("How it looks", VALUE).appendNewline().append(preview(player, typed)));
+        Component text = colourHelp().appendNewline();
         if (problem != null) {
-            text.add(Component.text(problem, NO));
+            text = text.append(Component.text(problem, NO)).appendNewline();
+        } else if (typed.getJoin() == null || typed.getQuit() == null) {
+            text = text.appendNewline();
         }
-        List<DialogInput> inputs = List.of(field(JOIN, "Join message", typed.getJoin()), field(QUIT, "Quit message", typed.getQuit()));
-        List<ActionButton> buttons = List.of(
-                button("Show how it looks", VALUE, answers -> write(player, draft, index, read(answers), null)),
-                button("Done", YES, answers -> keep(player, draft, index, read(answers))));
-        show(player, "Pair " + (index + 1), text, inputs, buttons, button("Back", NO, answers -> overview(player, draft)));
+        text = text.append(typed.isEmpty() ? Component.text("Two empty fields remove the pair.", NamedTextColor.GRAY)
+                : typed.getQuit() == null ? line(player, "Join: ", typed.getJoin())
+                : typed.getJoin() == null ? line(player, "Quit: ", typed.getQuit())
+                : preview(player, typed));
+        List<DialogInput> inputs = List.of(
+                field(JOIN, "Join message, " + JoinMessageStore.PLACEHOLDER + " becomes your name", typed.getJoin()),
+                field(QUIT, "Quit message, empty keeps the server's usual line", typed.getQuit()));
+        List<ActionButton> buttons = new ArrayList<>(List.of(
+                button(player, "eye", "Preview", NamedTextColor.WHITE, answers -> write(player, draft, index, read(answers), null)),
+                button(player, "check", "Done", YES, answers -> keep(player, draft, index, read(answers)))));
+        show(player, "Pair " + (index + 1), text, inputs, 3, buttons, button(player, "back", "Back", NO, answers -> overview(player, draft)));
     }
 
     private void keep(Player player, JoinMessageDraft draft, int index, MessagePair typed) {
@@ -138,25 +145,32 @@ public class JoinMessageEditor {
     }
 
     private void chooseSound(Player player, JoinMessageDraft draft, String picked) {
-        List<Component> text = List.of(
-                Component.text("Press a sound to hear it. For now only you hear it. When you join, everyone online does, at most once every "
-                        + sounds.cooldownMinutes() + " minutes."),
-                Component.text("Selected: ").append(Component.text(soundName(picked), VALUE)));
+        Component text = Component.text("Press a sound to hear it. Only you hear it now.").appendNewline()
+                .append(Component.text("Everyone hears it when you join, once in " + sounds.cooldownMinutes() + " minutes at most.", NamedTextColor.GRAY));
         List<ActionButton> buttons = new ArrayList<>();
         for (JoinSound sound : sounds.sounds()) {
             boolean selected = sound.getId().equals(picked);
-            buttons.add(button((selected ? "✔ " : "▶ ") + sound.getName(), selected ? YES : VALUE, answers -> {
+            buttons.add(button(player, selected ? "check" : sound.getId(), sound.getName(), selected ? YES : NamedTextColor.WHITE, answers -> {
                 sounds.play(player, sound);
                 chooseSound(player, draft, sound.getId());
             }));
         }
-        buttons.add(button(picked == null ? "✔ No sound" : "No sound", picked == null ? YES : VALUE,
+        buttons.add(button(player, picked == null ? "check" : "none", "No sound", picked == null ? YES : NamedTextColor.WHITE,
                 answers -> chooseSound(player, draft, null)));
-        buttons.add(button("Use this choice", YES, answers -> {
+        if (buttons.size() % 2 == 1) {
+            buttons.add(button(player, "note", "Hear it again", NamedTextColor.WHITE, answers -> {
+                JoinSound sound = sounds.find(picked);
+                if (sound != null) {
+                    sounds.play(player, sound);
+                }
+                chooseSound(player, draft, picked);
+            }));
+        }
+        buttons.add(button(player, "check", "Use this choice", YES, answers -> {
             draft.setSound(picked);
             overview(player, draft);
         }));
-        show(player, "Join sound", text, List.of(), buttons, button("Back", NO, answers -> overview(player, draft)));
+        show(player, "Join sound", text, List.of(), 2, buttons, button(player, "back", "Back", NO, answers -> overview(player, draft)));
     }
 
     private void save(Player player, JoinMessageDraft draft) {
@@ -247,31 +261,30 @@ public class JoinMessageEditor {
 
     private Component line(Player player, String label, String message) {
         return Component.text(label, NamedTextColor.GRAY).append(message == null
-                ? Component.text("the server's usual line", NamedTextColor.DARK_GRAY)
+                ? Component.text("the server's usual line", NamedTextColor.GRAY)
                 : Component.empty().color(NamedTextColor.WHITE)
                         .append(AdventureUtil.parsePlayerText(message.replace(JoinMessageStore.PLACEHOLDER, player.getName()))));
     }
 
     private Component colourHelp() {
-        Component help = Component.text("Colours: put a code before the text it should change", VALUE).appendNewline();
-        for (String sample : List.of("&c", "&6", "&e", "&a", "&b", "&9", "&d", "&7", "&f")) {
-            help = help.append(sample(sample, sample)).appendSpace();
+        Component help = Component.empty();
+        for (String code : List.of("&c", "&6", "&e", "&a", "&b", "&9", "&d", "&7", "&f")) {
+            help = help.append(sample(code, code)).appendSpace();
         }
-        return help.appendNewline()
-                .append(sample("&l", "&l bold")).append(Component.text("   "))
-                .append(sample("&o", "&o italic")).append(Component.text("   "))
-                .append(sample("&n", "&n underlined")).append(Component.text("   &r back to normal"))
-                .appendNewline().append(Component.text("Any colour: ")).append(sample("&#FF8AD8", "&#FF8AD8 text"))
-                .appendNewline().append(Component.text("Fade: ")).append(example("<gradient:#FFCF72:#FF5555>your text</gradient>"))
-                .appendNewline().append(Component.text("Rainbow: ")).append(example("<rainbow>your text</rainbow>"));
+        return help.append(Component.text(" before the text to colour", NamedTextColor.GRAY))
+                .appendNewline().append(sample("&l", "&l bold")).append(Component.text("  "))
+                .append(sample("&o", "&o italic")).append(Component.text("  "))
+                .append(sample("&n", "&n underlined")).append(Component.text("  "))
+                .append(sample("&#FF8AD8", "&#FF8AD8 any colour"))
+                .appendNewline().append(example("<gradient:#FFCF72:#FF5555>")).append(Component.text("   ")).append(example("<rainbow>"));
     }
 
     private Component sample(String code, String shown) {
         return AdventureUtil.parsePlayerText(code + "~").replaceText(text -> text.matchLiteral("~").replacement(shown));
     }
 
-    private Component example(String typed) {
-        return Component.text(typed, NamedTextColor.GRAY).append(Component.text(" = ")).append(AdventureUtil.parsePlayerText(typed));
+    private Component example(String tag) {
+        return Component.text(tag, NamedTextColor.GRAY).append(Component.empty().color(NamedTextColor.WHITE).append(AdventureUtil.parsePlayerText(tag + "text")));
     }
 
     private DialogInput field(String key, String label, String initial) {
@@ -279,24 +292,38 @@ public class JoinMessageEditor {
                 .initial(initial == null ? "" : cut(initial)).build();
     }
 
-    private ActionButton button(String label, TextColor color, Consumer<DialogResponseView> pressed) {
-        return ActionButton.builder(Component.text(label, color)).width(BUTTON_WIDTH)
+    private ActionButton button(Player player, String symbol, String label, TextColor color, Consumer<DialogResponseView> pressed) {
+        Component text = Component.text(label, color);
+        return ActionButton.builder(painted(player) ? Component.empty().append(JoinMessageArt.symbol(symbol)).appendSpace().append(text) : text)
                 .action(DialogAction.customClick((answers, audience) -> pressed.accept(answers),
                         ClickCallback.Options.builder().uses(1).lifetime(LIFETIME).build()))
                 .build();
     }
 
-    private void show(Player player, String title, List<Component> text, List<DialogInput> inputs, List<ActionButton> buttons, ActionButton exit) {
+    private boolean painted(Player player) {
+        return !ChatTabs.bedrock(player) && Bukkit.getPluginManager().isPluginEnabled("Nexo");
+    }
+
+    private void show(Player player, String title, Component text, List<DialogInput> inputs, int columns, List<ActionButton> buttons, ActionButton exit) {
         boolean bedrock = ChatTabs.bedrock(player);
+        boolean painted = painted(player);
+        if (painted) {
+            buttons.add(exit);
+        }
+        int width = columns == 2 ? BUTTON_WIDTH : NARROW_BUTTON_WIDTH;
+        buttons.replaceAll(button -> ActionButton.create(button.label(), null, width, button.action()));
+        if (painted) {
+            buttons.add(ActionButton.create(JoinMessageArt.foot(), null, JoinMessageArt.FOOT_WIDTH, null));
+        }
         player.showDialog(Dialog.create(dialog -> dialog.empty()
-                .base(DialogBase.builder(Component.text(title))
+                .base(DialogBase.builder(painted ? Component.empty() : Component.text(title))
                         // a phone refuses a form while its chat is open, without Escape Geyser sends it again
                         .canCloseWithEscape(!bedrock)
                         .pause(false)
                         // NONE keeps the cursor in place on Java, on Bedrock it sends the old form once more
                         .afterAction(bedrock ? DialogBase.DialogAfterAction.CLOSE : DialogBase.DialogAfterAction.NONE)
-                        .body(text.stream().map(paragraph -> DialogBody.plainMessage(paragraph, TEXT_WIDTH)).toList())
+                        .body(List.of(DialogBody.plainMessage(painted ? JoinMessageArt.board(title).append(text) : text, TEXT_WIDTH)))
                         .inputs(inputs).build())
-                .type(DialogType.multiAction(buttons).exitAction(exit).columns(2).build())));
+                .type(DialogType.multiAction(buttons).exitAction(painted ? null : exit).columns(columns).build())));
     }
 }
