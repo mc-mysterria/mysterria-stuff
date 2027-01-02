@@ -54,7 +54,8 @@ All commands support tab completion!
 
 #### `/mystuff joinmsg`
 - `give <player> [amount]` - Custom Message Token: up to three join and quit messages that take turns, and a join sound
-- `change` - one free change every 30 days, no token, only for players who already have custom messages. **Permission**: `mysterriastuff.joinmsg.monthly`
+- `/joinmessage` (also `/joinmsg`, `change`, or a right click with the token) opens the editor. Saving uses the free change first, else one token
+- The free change comes back every 30 days, only for players who already have custom messages. **Permission**: `mysterriastuff.joinmsg.monthly`
 - `get <player>` shows the messages, the sound and the free change date; `resetfree <player>` clears that date
 - Sounds and their cooldown are in `config.yml` under `joinmsg-token`
 

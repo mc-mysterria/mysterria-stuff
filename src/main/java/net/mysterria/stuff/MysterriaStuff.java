@@ -11,6 +11,7 @@ import net.mysterria.stuff.command.admin.StuffCommand;
 import net.mysterria.stuff.command.admin.Subcommand;
 import net.mysterria.stuff.command.admin.TokenSubcommand;
 import net.mysterria.stuff.command.player.ChatCommand;
+import net.mysterria.stuff.command.player.JoinMessageCommand;
 import net.mysterria.stuff.config.ConfigManager;
 import net.mysterria.stuff.config.models.Features;
 import net.mysterria.stuff.domain.booster.listener.BoosterJoinListener;
@@ -26,9 +27,9 @@ import net.mysterria.stuff.domain.entity.listener.CamelAiListener;
 import net.mysterria.stuff.domain.entity.listener.PlayerSearchListener;
 import net.mysterria.stuff.domain.entity.listener.SkeletonHorseListener;
 import net.mysterria.stuff.domain.inventory.SlotMemory;
-import net.mysterria.stuff.domain.joinmessage.listener.JoinMessageSessionListener;
+import net.mysterria.stuff.domain.joinmessage.listener.JoinMessageEditorListener;
 import net.mysterria.stuff.domain.joinmessage.listener.JoinQuitMessageListener;
-import net.mysterria.stuff.domain.joinmessage.service.JoinMessageSessionService;
+import net.mysterria.stuff.domain.joinmessage.service.JoinMessageEditor;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageStore;
 import net.mysterria.stuff.domain.joinmessage.service.JoinSoundService;
 import net.mysterria.stuff.domain.lastsprint.listener.LastSprintJoinListener;
@@ -71,7 +72,6 @@ public class MysterriaStuff extends JavaPlugin {
     private ChatTabs chatTabs;
     private WrapCategoryService wrapCategories;
     private JoinMessageStore joinMessageStore;
-    private JoinMessageSessionService joinMessageSessions;
     private BoosterPatriarchService boosterPatriarch;
 
     @Override
@@ -151,9 +151,6 @@ public class MysterriaStuff extends JavaPlugin {
         if (boosterPatriarch != null) {
             boosterPatriarch.shutdown();
         }
-        if (joinMessageSessions != null) {
-            joinMessageSessions.abandonAll();
-        }
         files.close();
     }
 
@@ -215,9 +212,12 @@ public class MysterriaStuff extends JavaPlugin {
                 new NamespacedKey(this, "chatcontrol_token")), configManager::getJoinMessageToken);
         joinMessageStore = new JoinMessageStore(this, files);
         JoinSoundService joinSounds = new JoinSoundService(configManager::getJoinSounds);
-        joinMessageSessions = new JoinMessageSessionService(joinMessageStore, joinSounds, token);
-        register(new JoinQuitMessageListener(joinMessageStore, joinSounds), new JoinMessageSessionListener(this, token, joinMessageSessions));
-        subcommands.add(new JoinMessageSubcommand(token, joinMessageStore, joinSounds, joinMessageSessions));
+        JoinMessageEditor editor = new JoinMessageEditor(joinMessageStore, joinSounds, token);
+        register(new JoinQuitMessageListener(joinMessageStore, joinSounds), new JoinMessageEditorListener(token, editor));
+        subcommands.add(new JoinMessageSubcommand(token, joinMessageStore, editor));
+        JoinMessageCommand command = new JoinMessageCommand(editor);
+        getCommand("joinmessage").setExecutor(command);
+        getCommand("joinmessage").setTabCompleter(command);
         activeFeatures.add("join/quit messages");
     }
 

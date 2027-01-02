@@ -470,8 +470,12 @@ public class JoinMessageStore {
         }
     }
 
+    public String toTyped(String message) {
+        return message == null ? null : message.replace(STORED_PLACEHOLDER, PLACEHOLDER);
+    }
+
     private String clean(String message) {
-        return toStored(sanitize(message));
+        return message == null ? null : toStored(sanitize(message));
     }
 
     private String toStored(String message) {

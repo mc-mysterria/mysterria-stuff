@@ -12,6 +12,10 @@ commands:
     description: MysterriaStuff commands
     usage: /<command> help
     permission: mysterriastuff.use
+  joinmessage:
+    aliases: [ joinmsg ]
+    description: Write your join and quit messages and pick a join sound
+    usage: /<command>
   chat:
     description: Open a chat tab, choose what chat shows, or read your quest notes
     usage: /<command> [all|chat|quests|groups|news|system|choose|notes]

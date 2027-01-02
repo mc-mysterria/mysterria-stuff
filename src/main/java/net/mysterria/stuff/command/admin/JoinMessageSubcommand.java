@@ -6,9 +6,8 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.mysterria.stuff.domain.joinmessage.model.MessageEntry;
 import net.mysterria.stuff.domain.joinmessage.model.MessagePair;
 import net.mysterria.stuff.domain.joinmessage.model.source.SetResult;
-import net.mysterria.stuff.domain.joinmessage.service.JoinMessageSessionService;
+import net.mysterria.stuff.domain.joinmessage.service.JoinMessageEditor;
 import net.mysterria.stuff.domain.joinmessage.service.JoinMessageStore;
-import net.mysterria.stuff.domain.joinmessage.service.JoinSoundService;
 import net.mysterria.stuff.util.item.ItemDelivery;
 import net.mysterria.stuff.util.item.TokenItem;
 import net.mysterria.stuff.util.log.PrettyLogger;
@@ -31,14 +30,12 @@ public class JoinMessageSubcommand extends Subcommand {
 
     private static final String GIVE_PERMISSION = "mysterriastuff.joinmsg.give";
     private static final String ADMIN_PERMISSION = "mysterriastuff.joinmsg.admin";
-    private static final String MONTHLY_PERMISSION = "mysterriastuff.joinmsg.monthly";
-    private static final List<String> SESSION_ACTIONS = List.of("change", "another", "finish", "listen", "sound", "confirm", "cancel", "restart");
+    private static final String CHANGE = "change";
     private static final List<String> ADMIN_ACTIONS = List.of("set", "get", "remove", "list", "default", "firstjoin", "reload", "repair", "resetfree");
 
     private final TokenItem token;
     private final JoinMessageStore store;
-    private final JoinSoundService sounds;
-    private final JoinMessageSessionService sessions;
+    private final JoinMessageEditor editor;
 
     @Override
     public String name() {
@@ -48,9 +45,7 @@ public class JoinMessageSubcommand extends Subcommand {
     @Override
     public Map<String, String> help(CommandSender sender) {
         Map<String, String> help = new LinkedHashMap<>();
-        if (sender.hasPermission(MONTHLY_PERMISSION)) {
-            help.put("/mystuff joinmsg change", "Change your join and quit messages, free once every 30 days");
-        }
+        help.put("/joinmessage", "Write your join and quit messages and pick a join sound");
         if (sender.hasPermission(GIVE_PERMISSION)) {
             help.put("/mystuff joinmsg give <player> [amount]", "Give Custom Message Tokens");
         }
@@ -69,8 +64,11 @@ public class JoinMessageSubcommand extends Subcommand {
     @Override
     public void execute(CommandSender sender, String[] args) {
         String action = args.length > 1 ? args[1].toLowerCase() : "";
-        if (SESSION_ACTIONS.contains(action)) {
-            handleSession(sender, action, args.length > 2 ? args[2] : "");
+        if (action.equals(CHANGE)) {
+            Player player = self(sender);
+            if (player != null) {
+                editor.open(player);
+            }
         } else if (action.equals("give")) {
             give(sender, args);
         } else if (ADMIN_ACTIONS.contains(action)) {
@@ -79,29 +77,6 @@ public class JoinMessageSubcommand extends Subcommand {
             }
         } else {
             Feedback.error(sender, "Usage: /mystuff joinmsg <" + String.join("|", ADMIN_ACTIONS) + "|give>");
-        }
-    }
-
-    private void handleSession(CommandSender sender, String action, String sound) {
-        Player player = self(sender);
-        if (player == null) {
-            return;
-        }
-        switch (action) {
-            case "change" -> {
-                if (player.hasPermission(MONTHLY_PERMISSION)) {
-                    sessions.startFree(player);
-                } else {
-                    token.send(player, ChatKind.WARNING, "change-no-permission");
-                }
-            }
-            case "another" -> sessions.another(player);
-            case "finish" -> sessions.finish(player);
-            case "listen" -> sessions.listen(player, sound);
-            case "sound" -> sessions.chooseSound(player, sound);
-            case "confirm" -> sessions.confirm(player);
-            case "cancel" -> sessions.cancel(player);
-            default -> sessions.restart(player);
         }
     }
 
@@ -290,7 +265,7 @@ public class JoinMessageSubcommand extends Subcommand {
     @Override
     public List<String> complete(CommandSender sender, String[] args) {
         if (args.length == 2) {
-            List<String> actions = new ArrayList<>(SESSION_ACTIONS);
+            List<String> actions = new ArrayList<>(List.of(CHANGE));
             if (sender.hasPermission(ADMIN_PERMISSION)) {
                 actions.addAll(ADMIN_ACTIONS);
             }
@@ -302,9 +277,6 @@ public class JoinMessageSubcommand extends Subcommand {
         String action = args[1].toLowerCase();
         if (args.length == 3 && List.of("give", "set", "get", "remove", "resetfree").contains(action)) {
             return matching(onlineNames(), args[2]);
-        }
-        if (args.length == 3 && List.of("listen", "sound").contains(action)) {
-            return matching(sounds.ids(), args[2]);
         }
         if (args.length == 3 && List.of("default", "firstjoin").contains(action)) {
             return matching(List.of("get", "set"), args[2]);

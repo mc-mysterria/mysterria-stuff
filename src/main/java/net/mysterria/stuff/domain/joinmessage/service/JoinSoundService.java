@@ -24,10 +24,6 @@ public class JoinSoundService {
         return settings.get().getSounds();
     }
 
-    public List<String> ids() {
-        return sounds().stream().map(JoinSound::getId).toList();
-    }
-
     public int cooldownMinutes() {
         return settings.get().getCooldownMinutes();
     }
